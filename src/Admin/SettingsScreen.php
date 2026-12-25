@@ -7,6 +7,7 @@
 
 namespace Performant\DisableComments\Admin;
 
+use Performant\DisableComments\Diagnostics;
 use Performant\DisableComments\Network;
 use Performant\DisableComments\PostTypes;
 use Performant\DisableComments\Settings;
@@ -94,6 +95,7 @@ final class SettingsScreen {
 			'product' => 'product',
 			'network' => is_network_admin(),
 			'status'  => Network::status(),
+			'copied'  => __( 'Copied.', 'performant-disable-comments' ),
 			'cleared' => __( 'The network setting is removed.', 'performant-disable-comments' ),
 		);
 		wp_add_inline_script( 'perfdc-settings', 'window.perfdcSettings = ' . wp_json_encode( $config ) . ';', 'before' );
@@ -183,7 +185,26 @@ final class SettingsScreen {
 				</table>
 				<?php submit_button( __( 'Save Changes', 'performant-disable-comments' ) ); ?>
 			</form>
+			<?php self::diagnostics(); ?>
 		</div>
+		<?php
+	}
+
+	/**
+	 * The "Copy diagnostics" section: a read-only textarea (works without JavaScript) and a copy button.
+	 */
+	private static function diagnostics(): void {
+		?>
+		<h2><?php esc_html_e( 'Copy diagnostics', 'performant-disable-comments' ); ?></h2>
+		<p><?php esc_html_e( 'Paste this into a support request. It lists versions and settings only, and is never sent anywhere.', 'performant-disable-comments' ); ?></p>
+		<p>
+			<label for="perfdc-diagnostics" class="screen-reader-text"><?php esc_html_e( 'Diagnostics', 'performant-disable-comments' ); ?></label>
+			<textarea id="perfdc-diagnostics" class="large-text code" rows="12" readonly><?php echo esc_textarea( Diagnostics::text() ); ?></textarea>
+		</p>
+		<p>
+			<button type="button" class="button" id="perfdc-copy" hidden><?php esc_html_e( 'Copy diagnostics', 'performant-disable-comments' ); ?></button>
+			<span id="perfdc-copied" role="status" aria-live="polite"></span>
+		</p>
 		<?php
 	}
 

@@ -89,6 +89,7 @@ class SettingsScreenTest extends WP_UnitTestCase {
 	}
 
 	public function test_rendering_costs_at_most_three_queries(): void {
+		wp_get_theme(); // Core loads the active theme on every admin page; the diagnostics block reads it.
 		$queries = QueryCounter::during( fn() => $this->render() );
 		$this->assertLessThanOrEqual( 3, $queries );
 	}
