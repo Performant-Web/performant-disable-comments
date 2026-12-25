@@ -71,6 +71,9 @@ class LifecycleTest extends WP_UnitTestCase {
 		Lifecycle::activate( true );
 		$this->assertSame( Settings::defaults(), get_blog_option( $a, Settings::OPTION ) );
 
+		// Network::on_new_site also writes the defaults when nothing is stored on the network, so the
+		// new-site result below cannot tell the two hooks apart. Check the wiring as well.
+		$this->assertNotFalse( has_action( 'wp_initialize_site', array( Lifecycle::class, 'on_new_site' ) ) );
 		update_site_option( 'active_sitewide_plugins', array( plugin_basename( PERFDC_FILE ) => time() ) );
 		$b = self::factory()->blog->create();
 		$this->assertSame( Settings::defaults(), get_blog_option( $b, Settings::OPTION ) );
