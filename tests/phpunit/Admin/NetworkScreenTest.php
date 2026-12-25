@@ -104,4 +104,54 @@ class NetworkScreenTest extends WP_UnitTestCase {
 		Network::use_own( true );
 		$this->assertStringContainsString( "This site uses its own setting. Network changes don't apply here.", $this->html( 'render' ) );
 	}
+
+	/**
+	 * A site with its own setting, created with the current user as its administrator so `use_own()` may save there.
+	 */
+	private function site_with_own_setting(): int {
+		$blog = self::factory()->blog->create( array( 'user_id' => get_current_user_id() ) );
+		switch_to_blog( $blog );
+		Network::use_own( true );
+		restore_current_blog();
+		return $blog;
+	}
+
+	public function test_the_count_line_counts_sites_that_follow_and_sites_with_their_own_setting(): void {
+		$this->become( true );
+		Network::save(
+			array(
+				'scope'   => 'all',
+				'left_on' => array(),
+			)
+		);
+		$this->site_with_own_setting();
+		self::factory()->blog->create();
+		// Three sites in all, the main site included: two follow the network, one has its own setting.
+		$this->assertStringContainsString( '2 sites follow this setting. 1 site has its own setting.', $this->html( 'render_network' ) );
+	}
+
+	public function test_the_count_line_says_zero_sites_have_their_own_setting_when_none_do(): void {
+		$this->become( true );
+		Network::save(
+			array(
+				'scope'   => 'all',
+				'left_on' => array(),
+			)
+		);
+		self::factory()->blog->create();
+		$this->assertStringContainsString( '2 sites follow this setting. 0 sites have their own setting.', $this->html( 'render_network' ) );
+	}
+
+	public function test_the_count_line_uses_singular_forms_for_one_site(): void {
+		$this->become( true );
+		Network::save(
+			array(
+				'scope'   => 'all',
+				'left_on' => array(),
+			)
+		);
+		// Two sites in all: the main site follows the network, the other has its own setting.
+		$this->site_with_own_setting();
+		$this->assertStringContainsString( '1 site follows this setting. 1 site has its own setting.', $this->html( 'render_network' ) );
+	}
 }
