@@ -1,0 +1,209 @@
+# SPEC: Performant Disable Comments
+
+<!-- This file moves to a public repo. Facts about other plugins only: nothing about the companies behind them, and nothing about our plans. -->
+
+| Field | Value |
+| --- | --- |
+| Slug | `performant-disable-comments` (free on WordPress.org: yes, checked 2026-12-25; the plugin URL redirected to search, which is not proof; recheck before the repo is created) |
+| Status | approved 2026-12-25 |
+| Category | site-health-performance |
+| Last updated | 2026-12-25 |
+| Minimum versions | WordPress 6.8, PHP 8.0 (factory `research/PRODUCTION_PROFILE.md`) |
+| Research | factory `research/performant-disable-comments.md` |
+| Prefix | `perfdc_` (options, hooks); namespace `Performant\DisableComments`; REST `performant-disable-comments/v1`; CLI `wp performant-disable-comments` |
+
+## 1. One-liner
+Turn comments and pingbacks off everywhere or by post type, and hide their screens. Never deletes a comment; turn the plugin off and they come back.
+
+## 2. The problem and who has it
+A site owner who doesn't want comments (a business site, a portfolio, a docs site) gets spam, a Comments menu that does nothing for them, a comment script on every page, and comment feeds and REST routes that anyone can read. They want one switch, done properly, that doesn't ever lose a comment.
+
+| User | Job | How they judge it |
+| --- | --- | --- |
+| Site owner | Turn comments off, and not see them again | One screen, one switch; no Comments menu, no "Comments are closed" line |
+| Agency or freelancer | The same on every client site | A network setting on multisite; WP-CLI |
+| Store owner | Comments off on pages and posts, product reviews kept | Reviews still work after the switch, and the screen says so |
+| Developer | Make sure nothing is still reachable | Feeds, REST routes and XML-RPC methods answer as if comments did not exist |
+
+## 3. Evidence: the pains we fix
+
+The research read review titles only, not bodies (§15.2). Reviews of the largest plugin, 1★ filter, first page, 2026-12-25: [reviews](https://wordpress.org/support/plugin/disable-comments/reviews/?filter=1).
+
+| # | Pain | Source | Our answer |
+| --- | --- | --- | --- |
+| P1 | An update made it "bloated with unnecessary functionality" | [reviews](https://wordpress.org/support/plugin/disable-comments/reviews/?filter=1) (titles: "New version is bloated with unnecessary functionality", "An update for the worse") | One screen, one job; nothing else added (§6.1) |
+| P2 | "Annoying notifications and alien UI" after an update | same page ("Update adds annoying notifications and alien UI", "Distracting and unnecessary admin notifications", "Too Intrusive") | No notices, no upsell, native screen (§6.2) |
+| P3 | A place comments still show (a leftover menu, feed, route or line) | Not yet evidenced by a thread; it is the job's definition (research, "hard parts") | Every surface in F2 to F7 has its own test |
+| P4 | A store loses its product reviews | Not yet evidenced by a thread (research, "what could go wrong") | `product` is left on by default and the screen says so (F1) |
+
+P3 and P4 are risks the research names, not complaints we found quoted. They are tested because the job fails without them.
+
+## 4. Competitors and our angle
+
+Figures from WordPress.org, 2026-12-25 (research).
+
+| Plugin | Active installs | Last updated | Rating | Does well | Falls short |
+| --- | --- | --- | --- | --- | --- |
+| [Disable Comments](https://wordpress.org/plugins/disable-comments/) | 1,000,000+ | 2026-12-09 | 4.7 (283) | Widely installed | Recent 1★ titles describe bloat and notices after an update |
+| [Disable Comments (rb)](https://wordpress.org/plugins/disable-comments-rb/) | 100,000+ | 2026-11-07 | 3.8 (25) | Not read | Not read |
+| [WP Comment Cleaner](https://wordpress.org/plugins/delete-all-comments-of-website/) | 20,000+ | 2026-10-16 | 4.6 (59) | Not read | Not read |
+| [Comments Plus](https://wordpress.org/plugins/comments-plus/) | 9,000+ | 2026-12-23 | 5.0 (41) | Not read | Not read |
+| [Simply Disable Comments](https://wordpress.org/plugins/simply-disable-comments/) | 8,000+ | 2026-11-29 | 5.0 (4) | Not read | Not read |
+
+**Our angle in one sentence:** the one-job version: it turns comments off in every place they show, never touches a stored comment, and says nothing else.
+
+**Parity with the closest competitor's free version.** The leader's WordPress.org page and feature list were **not read** in this draft (no network; §15.1). The rows below are the job as the research defines it. The developer's first issue is to read the leader's page and add every missing free feature here, as v0.1 or later, before the settings screen is built.
+
+| Their free version | Ours (v0.1 / later / not doing) | Where |
+| --- | --- | --- |
+| Turn comments off everywhere | v0.1 | F1 |
+| Turn comments off for chosen post types | v0.1 | F1 |
+| Turn off pingbacks and trackbacks | v0.1 | F1, F2 |
+| Hide the Comments menu, dashboard widget, admin-bar item | v0.1 | F4 |
+| Remove comments from the REST API and XML-RPC | v0.1 | F6, F7 |
+| Multisite network setting | v0.1, with per-site override | F8 |
+| Delete existing comments | not doing in v0.1 (never deletes) | §6.3 |
+| Everything else on their page | unread | §15.1 |
+
+## 5. Search keywords
+
+| Field | Value |
+| --- | --- |
+| Head phrase (in the name) | disable comments |
+| Tags | disable comments, comments, pingbacks, trackbacks, spam |
+| Other phrases | turn off comments, remove comments, disable pingbacks |
+
+Chosen from the leader's name; volumes not measured.
+
+## 6. Must never
+1. **Add features beyond the job.** One settings screen. No anti-spam, no comment tools.
+2. **Show a notice, banner, upsell or admin-bar item of ours**, on any screen, including after activation.
+3. **Delete or modify a stored comment** or any comment metadata, ever, including on uninstall. Closing happens when a page is read; nothing is written to `wp_comments`, `wp_commentmeta`, or `comment_status` and `ping_status` on posts.
+4. **Send data anywhere.** No outside request.
+5. **Break product reviews by surprise.** `product` is left on by default (F1).
+6. **Do anything on a front-end page load beyond reading one autoloaded option** and applying filters.
+7. **Block code that creates comments on purpose.** `wp_insert_comment()` called by another plugin (an importer, a form plugin) still works; we close the public ways in.
+8. **Make deactivation lose anything.** Turn the plugin off and every comment, setting and feed is back as before.
+
+## 7. Scope
+All free, v0.1:
+
+| Capability | In v0.1 |
+| --- | --- |
+| F1 One switch and scope: comments and pingbacks off for all post types, or for the chosen ones; `product` left on by default | yes |
+| F2 Close at read time: `comments_open` and `pings_open` return false; stored comments are hidden from themes and widgets; `X-Pingback` header removed | yes |
+| F3 Existing posts: posts whose `comment_status` is `open` read as closed, with no rows rewritten; the screen shows how many stored comments are kept | yes |
+| F4 Admin: when no post type keeps comments, remove the Comments menu, the Discussion settings page, the dashboard "Recent Comments" widget, the admin-bar comments item and the comments column and boxes; for a type that is off, remove its Comments and Discussion boxes and column | yes |
+| F5 Front end: remove the `comment-reply` script, the comments template output, the recent-comments widget and the comment and per-post comment feed links; comment feed addresses answer 404 | yes |
+| F6 REST: remove the `/wp/v2/comments` routes when no type keeps comments; when some do, comments of types that are off are not returned and can't be created | yes |
+| F7 XML-RPC: remove the comment and pingback methods (list in §9) | yes |
+| F8 Multisite: a network setting and a per-site override | yes |
+| F9 WP-CLI: `status`, `set --scope=all|<types>` | yes |
+| F10 Copy diagnostics (CORE C8) | yes |
+
+**Not doing (v1), and why:** deleting existing comments (a decision about stored data, out of v0.1); a timer that closes old posts (not a switch); spam filtering; per-post choices (WordPress already has the box).
+
+## 8. User flows and acceptance criteria
+1. **Turn comments off everywhere**
+   - [ ] Given a fresh install with nothing changed, then comments and pingbacks are off for every type except `product` (the plugin's default), and a signed-out `comments_open( $post_id )` is false for a post whose stored `comment_status` is `open`.
+   - [ ] Given "All post types" is saved, when an administrator opens wp-admin, then there is no Comments menu, no Settings → Discussion, no "Recent Comments" widget and no comments item in the admin bar.
+   - [ ] Given a post that had 3 approved comments, then the front end shows no comments or form, and the database still holds the 3 rows unchanged.
+2. **Chosen post types**
+   - [ ] Given only Pages are selected, then a Post still accepts comments and a Page does not, and the Comments menu stays.
+   - [ ] Given a type is off, then its edit screen has no Discussion box and its list has no comments column.
+3. **Turn the plugin off**
+   - [ ] Given comments were hidden on a post, when the plugin is deactivated, then they show again and the post's `comment_status` is as before.
+4. **Every surface closed**
+   - [ ] Signed out, a POST to `wp-comments-post.php` for an affected post is refused and creates no row.
+   - [ ] `/comments/feed/` and `/post-slug/feed/` answer 404; no `<link rel="alternate">` for comment feeds is in the head.
+   - [ ] `GET /wp-json/wp/v2/comments` is 404 when no type keeps comments; `POST` is refused for an affected type when some do.
+   - [ ] XML-RPC `system.listMethods` lists none of the methods in §9, and a `pingback.ping` call returns a fault.
+   - [ ] No `X-Pingback` header; the script `comment-reply` is never enqueued.
+   - [ ] The core Comments blocks render nothing on an affected post.
+5. **WooCommerce**
+   - [ ] Given WooCommerce active and the defaults, then a product accepts and shows reviews, the Comments menu stays (product reviews are moderated there), and the screen says "Product reviews are left on."
+   - [ ] Given `product` is added to the off list, then reviews are closed and hidden, rows kept.
+6. **Existing comments**
+   - [ ] The screen shows the count of stored comments (`wp_count_comments`, one call, admin only) with the words "kept, not deleted".
+7. **Multisite**
+   - [ ] Given the plugin is network-activated and the network setting is "All post types", then every site follows it until its own administrator picks "Use this site's setting".
+   - [ ] Given a site has its own setting, then a later network change does not alter that site, and the site's screen says so.
+   - [ ] A site administrator without `manage_network_options` can't open the network screen.
+8. **Not allowed, empty, other plugins**
+   - [ ] Without `manage_options`: no menu, REST answers 403.
+   - [ ] With another plugin that calls `wp_insert_comment()`, the row is created; it is hidden on the front end if the type is off.
+   - [ ] With a theme that calls `comments_template()` directly, nothing prints (standard themes only in v0.1; §15.3).
+
+## 9. Design
+- **Components** (CORE C2, C3, C4, C8, C12 and C13 excluded): `Scope` (which types are off, from settings and defaults), `Closer` (`comments_open`, `pings_open`, `comments_array`, `get_comments_number`, comments template and blocks), `PostTypes` (remove support, boxes and columns), `AdminScreens` (menus, widget, admin bar, direct-URL redirects), `Assets` (scripts and widget), `Feeds`, `RestRoutes`, `XmlRpc`, `Headers` (`X-Pingback`), `Network` (network setting and site override), `Settings`, `Admin\SettingsScreen`, `Rest`, `Cli`.
+- **Direct addresses:** when the Comments menu is removed, `edit-comments.php`, `comment.php` and `options-discussion.php` redirect to the dashboard for everyone.
+- **XML-RPC methods removed** (to be checked against core's `wp_xmlrpc_server` list by the developer, §15.2): `wp.newComment`, `wp.getComments`, `wp.getComment`, `wp.editComment`, `wp.deleteComment`, `wp.getCommentStatusList`, `wp.getCommentCount`, `pingback.ping`, `pingback.extensions.getPingbacks`.
+- **Order:** filters registered on `init` after post types exist; menus removed late on `admin_menu`.
+
+| Stored | Where | Default | Removed on uninstall |
+| --- | --- | --- | --- |
+| Scope (`all` or a list of types), types left on, the override flag | one option `perfdc_settings`, autoloaded, under 1 KB | all, with `product` left on | yes |
+| Network scope and types left on | site option `perfdc_network` | not set (sites use their own) | yes |
+
+- **REST:** `GET/POST /settings`; `manage_options`, REST nonce. Network: `manage_network_options`.
+- **Hooks:** filter `perfdc_is_off( $off, $post_type, $post_id )` to decide per request; no other hooks.
+- **Admin:** Settings → Disable Comments (Network Admin → Settings on multisite). The scope first (all, or a list of post types with "Product reviews are left on" beside `product`), the kept-comments count, a short "what is removed" list. States: saved, save failed (nothing changed), "following the network setting".
+
+| Component | Flows (§8) | Roles |
+| --- | --- | --- |
+| `Scope`, `Closer`, `Headers`, `Assets` | 1, 3, 4, 8 | signed out, administrator |
+| `PostTypes`, `AdminScreens` | 1, 2, 5, 8 | administrator, editor |
+| `Feeds`, `RestRoutes`, `XmlRpc` | 4 | signed out |
+| `Network` | 7 | super admin, site administrator |
+| `Settings`, `SettingsScreen`, `Rest`, `Cli` | 1, 2, 6, 7, 8 | administrator, super admin, shell |
+
+## 10. Performance budget
+
+| Context | Budget | How measured |
+| --- | --- | --- |
+| Front-end page (active vs inactive) | +0 queries, 0 bytes of our code or markup; the comment script and comment markup disappear | PR gate |
+| Our admin screen | at most 3 queries of our own (the count of stored comments is one) | PHPUnit |
+| Background work | none | no scheduled events registered |
+
+## 11. Compatibility
+- Versions: factory `research/PRODUCTION_PROFILE.md`.
+- Single and multisite; network-activated gives the network setting, per-site activation gives that site's own.
+- WooCommerce: `product` left on by default; HPOS and checkout are not touched.
+- Classic and block themes; core Comments blocks; themes that call `comments_template()` directly are covered where the core filter runs (§15.3).
+- Alongside: other comment plugins (a form plugin, a discussion plugin) are not blocked from creating rows (§6.7).
+
+## 12. Tests that prove it
+
+| Pain or flow | Test | Passes when |
+| --- | --- | --- |
+| Flow 1, §6.3 | `tests/phpunit/NoWritesTest.php` | Comment tables and post `comment_status` have identical checksums before and after enabling, saving, and uninstalling |
+| Flow 3, §6.8 | `tests/phpunit/DeactivateTest.php` | Comments read as before |
+| P3, flow 4 | `tests/phpunit/SurfacesTest.php`, `tests/e2e/surfaces.spec.ts` | Each surface in flow 4 is closed |
+| Flow 2 | `tests/phpunit/ScopeTest.php` | Off for chosen types only |
+| P4, flow 5 | `tests/phpunit/ProductReviewsTest.php` | Reviews stay by default |
+| P1, P2, §6.1 and 6.2 | `tests/phpunit/NoNoticesTest.php` | No admin notice, no outside link beyond Learn more; one screen registered |
+| §6.4 | outbound-request logger in CORE C14 | Zero requests |
+| §6.6 | front-end query budget in `bin/check` | +0 |
+| Flow 7 | `tests/phpunit/NetworkTest.php` (multisite) | Network, override, permission |
+| §6.7 | `tests/phpunit/InsertCommentTest.php` | `wp_insert_comment()` still inserts |
+
+Edge cases: a post type added after saving "All"; a post type registered without comments support; a custom comment type (`review`, `pingback`); a post password; a comment feed with plain permalinks; wp-admin on a site with no posts; a user bookmarked on the Comments screen.
+
+## 13. Privacy, security and outside connections
+- **Outside connections: none.**
+- No personal data is stored by the plugin. It hides comments, which hold personal data; the site's own exporter and eraser still see them.
+- Settings are saved with `manage_options` and a nonce, validated against registered post type names (a list of known slugs, never free text).
+
+## 14. Install, upgrade, deactivate, uninstall
+Activation applies the default (§8.1): comments off except `product`; no notice. Deactivation: everything is back; settings kept. Uninstall removes the two options only, unless "keep data" is ticked; **no comment is ever touched**.
+
+## 15. Open questions
+1. Read the leader's WordPress.org page and free feature list; add missing rows to §4 parity as v0.1 or later. (The developer, first issue; the lead checks.)
+2. The XML-RPC method list in §9 against the oldest supported core. (The developer.)
+3. Which themes print their own comments markup without `comments_template()`; the v0.1 claim covers standard themes only. (The developer, with the theme matrix.)
+4. Whether a type added later under "All post types" inherits the setting (this draft says yes, with `product` the only default exception). (The developer, confirmed in the issue's Decisions.)
+
+## 16. Sources
+- Installs, ratings, dates: https://api.wordpress.org/plugins/info/1.2/ (searches "disable comments"), 2026-12-25 (from the research).
+- Reviews: https://wordpress.org/support/plugin/disable-comments/reviews/?filter=1, 2026-12-25 (titles only).
+- https://developer.wordpress.org/reference/hooks/comments_open/
