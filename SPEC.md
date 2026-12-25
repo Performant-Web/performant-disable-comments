@@ -52,18 +52,42 @@ Figures from WordPress.org, 2026-12-25 (research).
 
 **Our angle in one sentence:** the one-job version: it turns comments off in every place they show, never touches a stored comment, and says nothing else.
 
-**Parity with the closest competitor's free version.** The leader's WordPress.org page and feature list were **not read** in this draft (no network; §15.1). The rows below are the job as the research defines it. The developer's first issue is to read the leader's page and add every missing free feature here, as v0.1 or later, before the settings screen is built.
+**Parity with the closest competitor's free version.** Read on 2026-12-25 from the WordPress.org page (https://wordpress.org/plugins/disable-comments/) and its readme (https://api.wordpress.org/plugins/info/1.2/?action=plugin_information&request[slug]=disable-comments). The page marks no feature as Pro or paid, so every feature it lists as part of the plugin is a row. Each row is one feature; where a feature is already a row, the existing row covers it. The settings screen's styling is not a feature and has no row (it is §9's `Admin\SettingsScreen`).
 
-| Their free version | Ours (v0.1 / later / not doing) | Where |
+| Their free version | Ours (v0.1 / later / not doing / decide) | Where |
 | --- | --- | --- |
-| Turn comments off everywhere | v0.1 | F1 |
-| Turn comments off for chosen post types | v0.1 | F1 |
-| Turn off pingbacks and trackbacks | v0.1 | F1, F2 |
+| Turn comments off everywhere; one click to stop all comments | v0.1 | F1 |
+| Turn comments off for chosen post types (pages, posts, media, docs) | v0.1 | F1 |
+| Turn off pingbacks and trackbacks, including outgoing pingbacks | v0.1 | F1, F2 |
+| Remove the X-Pingback header from all pages | v0.1 | F2 |
 | Hide the Comments menu, dashboard widget, admin-bar item | v0.1 | F4 |
+| Hide the Discussion settings page | v0.1 | F4 |
+| Disable comment widgets so themes cannot use them | v0.1 | F2, F5 |
+| Disable comment RSS/Atom feeds (theirs redirects to the parent post; ours answers 404, §8.4) | v0.1 | F5 |
 | Remove comments from the REST API and XML-RPC | v0.1 | F6, F7 |
-| Multisite network setting | v0.1, with per-site override | F8 |
-| Delete existing comments | not doing in v0.1 (never deletes) | §6.3 |
-| Everything else on their page | unread | §15.1 |
+| Multisite network setting; manage subsites or the whole network | v0.1, with per-site override | F8 |
+| Separate WooCommerce product review setting | v0.1 | F1 |
+| WP-CLI commands to set and check comment settings | v0.1 | F9 |
+| Delete existing comments, by type, including WooCommerce reviews | not doing in v0.1 (never deletes) | §6.3 |
+| Dry-run preview and CSV download before deleting | not doing | §6.3 |
+| Keep the Block Editor "Notes" working while other comments are off | decide | — |
+| Exclude the settings for chosen user roles | decide | — |
+| Clear page caches when settings are saved or comments are deleted | decide | — |
+| Configuration constants: keep the Discussion page; keep the comments template | later | — |
+| WPML compatibility | later | — |
+| Conditional rules by taxonomy term, page template or post age | not doing | §6.1 |
+| Export and import of settings (JSON, with a diff preview) | not doing | §6.1 |
+| Blocked-attempt counter in Site Health | not doing | §6.1 |
+| Theme conflict scanner | not doing | §6.1 |
+| AI-agent Abilities API, read and write (STANDARDS §1: no AI features) | not doing | §6.1 |
+| Setup wizard after activation | not doing | §6.2 |
+| Usage data sharing toggle | not doing | §6.4 |
+| Usage analytics and a site-scan service, both opt-in | not doing | §6.4 |
+
+**Decide (one-line recommendation for Mike; the developer does not mark these v0.1):**
+- *Keep the Block Editor "Notes" working:* recommend v0.1. Notes are comments on posts; turning comments off would silently break the editor's Notes, the same kind of surprise §6.5 forbids for product reviews. Keep the `note` type open under F1.
+- *Exclude the settings for chosen user roles:* recommend not doing (§6.1). It adds a second axis to the one switch.
+- *Clear page caches on save or delete:* recommend v0.1. Without it a cached page keeps showing the comment form after the switch. A cache flush on save, no outside request.
 
 ## 5. Search keywords
 
@@ -198,7 +222,7 @@ Edge cases: a post type added after saving "All"; a post type registered without
 Activation applies the default (§8.1): comments off except `product`; no notice. Deactivation: everything is back; settings kept. Uninstall removes the two options only, unless "keep data" is ticked; **no comment is ever touched**.
 
 ## 15. Open questions
-1. Read the leader's WordPress.org page and free feature list; add missing rows to §4 parity as v0.1 or later. (The developer, first issue; the lead checks.)
+1. **Resolved 2026-12-25.** The leader's WordPress.org page and readme were read (sources in §4); every free feature is a row in §4 parity, marked v0.1, later, not doing or decide. (The developer, first issue; the lead checks.)
 2. The XML-RPC method list in §9 against the oldest supported core. (The developer.)
 3. Which themes print their own comments markup without `comments_template()`; the v0.1 claim covers standard themes only. (The developer, with the theme matrix.)
 4. Whether a type added later under "All post types" inherits the setting (this draft says yes, with `product` the only default exception). (The developer, confirmed in the issue's Decisions.)
