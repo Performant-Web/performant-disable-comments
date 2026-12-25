@@ -52,6 +52,66 @@ final class Settings {
 	}
 
 	/**
+	 * The scope and left-on lists this site uses: the network copy while the site follows the network
+	 * setting, otherwise its own (SPEC §9, §11). Reads the one autoloaded option and core's preloaded
+	 * `active_sitewide_plugins`.
+	 *
+	 * @return array{scope:mixed,left_on:mixed}
+	 */
+	public static function effective(): array {
+		$own = self::get();
+		if ( ! is_multisite() || $own['own'] ) {
+			return array(
+				'scope'   => $own['scope'],
+				'left_on' => $own['left_on'],
+			);
+		}
+		$stored  = get_option( self::OPTION, array() );
+		$copy    = is_array( $stored ) && isset( $stored['network'] ) && is_array( $stored['network'] ) ? $stored['network'] : null;
+		$network = get_site_option( 'active_sitewide_plugins', array() );
+		if ( null === $copy || ! isset( $copy['scope'], $copy['left_on'] ) || ! is_array( $network ) || ! isset( $network[ plugin_basename( PERFDC_FILE ) ] ) ) {
+			return array(
+				'scope'   => $own['scope'],
+				'left_on' => $own['left_on'],
+			);
+		}
+		return array(
+			'scope'   => $copy['scope'],
+			'left_on' => $copy['left_on'],
+		);
+	}
+
+	/**
+	 * Validate a network value: `scope` and `left_on`, on top of the current one.
+	 *
+	 * @param array<string,mixed>      $value   Proposed keys.
+	 * @param array<string,mixed>|null $current The current network value.
+	 * @return array{scope:mixed,left_on:string[]}|WP_Error
+	 */
+	public static function clean_network( array $value, ?array $current ) {
+		$base  = $current ?? array(
+			'scope'   => 'all',
+			'left_on' => array(),
+		);
+		$new   = array_merge( $base, array_intersect_key( $value, $base ) );
+		$scope = $new['scope'];
+		if ( 'all' !== $scope ) {
+			$scope = self::clean_list( $scope, $base['scope'] );
+			if ( null === $scope ) {
+				return self::invalid();
+			}
+		}
+		$left_on = self::clean_list( $new['left_on'], $base['left_on'] );
+		if ( null === $left_on ) {
+			return self::invalid();
+		}
+		return array(
+			'scope'   => $scope,
+			'left_on' => $left_on,
+		);
+	}
+
+	/**
 	 * Validate and store changes on top of the current settings.
 	 *
 	 * @param array<string,mixed> $changes Keys to change.
@@ -86,6 +146,11 @@ final class Settings {
 		}
 
 		if ( self::get() !== $new ) {
+			// Keep the network copy (written by Network) that get() does not return.
+			$stored = get_option( self::OPTION, array() );
+			if ( is_array( $stored ) && isset( $stored['network'] ) ) {
+				$new['network'] = $stored['network'];
+			}
 			update_option( self::OPTION, $new, true );
 		}
 		return true;

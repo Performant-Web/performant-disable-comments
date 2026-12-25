@@ -30,6 +30,7 @@ final class Plugin {
 
 		add_action( 'admin_init', array( Lifecycle::class, 'ensure_option' ) );
 		add_action( 'wp_initialize_site', array( Lifecycle::class, 'on_new_site' ), 100 );
+		add_action( 'wp_initialize_site', array( Network::class, 'on_new_site' ), 101 );
 
 		add_action( 'init', array( self::class, 'register_surfaces' ), 20 );
 

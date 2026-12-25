@@ -22,7 +22,7 @@ final class Scope {
 	 * @return bool
 	 */
 	public static function is_off( string $post_type, int $post_id = 0 ): bool {
-		$settings = Settings::get();
+		$settings = Settings::effective();
 		// With "all", the listed types are the exceptions; with a list, the listed types are the ones off.
 		$off = 'all' === $settings['scope']
 			? ! in_array( $post_type, self::list( $settings['left_on'] ), true )
@@ -83,7 +83,7 @@ final class Scope {
 	 * @return bool
 	 */
 	public static function any_off(): bool {
-		$scope = Settings::get()['scope'];
+		$scope = Settings::effective()['scope'];
 		return 'all' === $scope || array() !== self::list( $scope );
 	}
 
