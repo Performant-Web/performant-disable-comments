@@ -49,3 +49,8 @@ require $perfdc_tests_dir . '/includes/bootstrap.php';
 
 // get_plugin_data() for the header tests.
 require_once ABSPATH . 'wp-admin/includes/plugin.php';
+
+// The lab helpers (SPEC section 12).
+foreach ( glob( __DIR__ . '/Lab/*.php' ) as $perfdc_lab_file ) {
+	require_once $perfdc_lab_file;
+}
