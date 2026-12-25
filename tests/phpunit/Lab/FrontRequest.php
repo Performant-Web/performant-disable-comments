@@ -55,7 +55,7 @@ class FrontRequest {
 	}
 
 	/**
-	 * The main query's post titles and content, as a theme would print them.
+	 * The main query's post titles, content and comments, as a theme would print them.
 	 *
 	 * @return string
 	 */
@@ -65,6 +65,9 @@ class FrontRequest {
 			the_post();
 			the_title();
 			the_content();
+			// A theme's single.php calls this; without it no comment or form could ever appear in the lab.
+			$GLOBALS['wp_stylesheet_path'] = get_stylesheet_directory(); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+			comments_template();
 		}
 		return (string) ob_get_clean();
 	}

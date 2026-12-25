@@ -14,6 +14,7 @@ use Performant\DisableComments\Closer;
 use Performant\DisableComments\Settings;
 use Performant\DisableComments\Tests\Lab\Checksum;
 use Performant\DisableComments\Tests\Lab\CommentsFixture;
+use Performant\DisableComments\Tests\Lab\FrontRequest;
 use WP_UnitTestCase;
 
 /**
@@ -31,8 +32,8 @@ class DeactivateTest extends WP_UnitTestCase {
 		Closer::unregister();
 
 		$this->assertTrue( comments_open( $fx['post_id'] ) );
-		$this->go_to( get_permalink( $fx['post_id'] ) );
-		$this->assertSame( 5, count( apply_filters( 'comments_array', get_comments( array( 'post_id' => $fx['post_id'], 'type' => 'all' ) ), $fx['post_id'] ) ) );
+		$res = FrontRequest::get( get_permalink( $fx['post_id'] ) );
+		$this->assertStringContainsString( 'Lab comment comment.', $res['html'] );
 		$this->assertSame( $before, Checksum::take() );
 	}
 }

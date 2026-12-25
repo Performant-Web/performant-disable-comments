@@ -42,9 +42,21 @@ class CloserTest extends WP_UnitTestCase {
 
 		$res = FrontRequest::get( get_permalink( $fx['post_id'] ) );
 
-		$this->assertStringNotContainsString( 'Lab comment.', $res['html'] );
-		$this->assertStringNotContainsString( '<form id="commentform"', $res['html'] );
+		$this->assertStringNotContainsString( 'Lab comment comment.', $res['html'] );
+		$this->assertStringNotContainsString( 'id="commentform"', $res['html'] );
 		$this->assertSame( $before, Checksum::take() );
+	}
+
+	/**
+	 * Control: the same request without Closer shows the comment and the form, so the negative test above can fail.
+	 */
+	public function test_front_end_shows_comments_and_form_without_closer() {
+		$fx = CommentsFixture::post_with_comments();
+		Closer::unregister();
+
+		$res = FrontRequest::get( get_permalink( $fx['post_id'] ) );
+
+		$this->assertStringContainsString( 'Lab comment comment.', $res['html'] );
 	}
 
 	public function test_signed_out_submission_is_refused() {
@@ -87,10 +99,49 @@ class CloserTest extends WP_UnitTestCase {
 	 */
 	public function test_comments_blocks_render_nothing( string $block ) {
 		$fx = CommentsFixture::post_with_comments();
-		$this->go_to( get_permalink( $fx['post_id'] ) );
-		$GLOBALS['post'] = get_post( $fx['post_id'] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 
-		$this->assertSame( '', render_block( array( 'blockName' => $block, 'attrs' => array(), 'innerBlocks' => array(), 'innerHTML' => '', 'innerContent' => array() ) ) );
+		$this->assertSame( '', $this->render_for_post( $block, $fx['post_id'] ) );
+	}
+
+	/**
+	 * Control: without Closer each block renders something, so the empty output above is Closer's doing.
+	 * core/comments and core/comments-pagination render '' in this lab even without Closer, so they have no control.
+	 *
+	 * @dataProvider block_control_provider
+	 * @param string $block Block name.
+	 */
+	public function test_comments_blocks_render_without_closer( string $block ) {
+		$fx = CommentsFixture::post_with_comments();
+		Closer::unregister();
+
+		$this->assertNotSame( '', $this->render_for_post( $block, $fx['post_id'] ) );
+	}
+
+	/**
+	 * Render a block through render_block(), as the front end does. Non-parent blocks sit inside core/comments,
+	 * so their own render goes through the inner-block path that pre_render_block also sees.
+	 *
+	 * @param string $block   Block name.
+	 * @param int    $post_id Post ID.
+	 * @return string
+	 */
+	private function render_for_post( string $block, int $post_id ): string {
+		$this->go_to( get_permalink( $post_id ) );
+		$GLOBALS['post'] = get_post( $post_id ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+
+		$GLOBALS['wp_stylesheet_path'] = get_stylesheet_directory(); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+
+		$child = array( 'blockName' => $block, 'attrs' => array(), 'innerBlocks' => array(), 'innerHTML' => '', 'innerContent' => array() );
+		if ( 'core/comments' === $block ) {
+			return (string) render_block( $child );
+		}
+		$parent = array( 'blockName' => 'core/comments', 'attrs' => array(), 'innerBlocks' => array( $child ), 'innerHTML' => '', 'innerContent' => array( null ) );
+		return (string) render_block( $parent );
+	}
+
+	public function block_control_provider(): array {
+		$names = array( 'core/comments-title', 'core/comment-template', 'core/post-comments-form', 'core/post-comments-count', 'core/post-comments-link', 'core/post-comments' );
+		return array_combine( $names, array_map( static fn( $n ) => array( $n ), $names ) );
 	}
 
 	public function block_provider(): array {
