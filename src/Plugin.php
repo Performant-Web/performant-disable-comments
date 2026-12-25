@@ -7,6 +7,8 @@
 
 namespace Performant\DisableComments;
 
+use Performant\DisableComments\Admin\SettingsScreen;
+
 /**
  * Wires the components together on plugins_loaded. Components are added as they're built (SPEC §9, ROADMAP).
  */
@@ -48,6 +50,7 @@ final class Plugin {
 		Closer::register();
 		Headers::register();
 		AdminScreens::register();
+		SettingsScreen::register();
 		Assets::register();
 		Feeds::register();
 		RestRoutes::register();
