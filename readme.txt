@@ -19,4 +19,5 @@ Turns comments and pingbacks off everywhere or for the post types you choose, hi
 * In development.
 * New: Settings → Disable Comments.
 * New: WP-CLI: `wp performant-disable-comments status` and `set --scope=all|<types>`.
+* Uninstall deletes the plugin's settings (on every site of a network), unless "keep data" is ticked. No comment is ever touched.
 * For each post type that is off, removes the Discussion and Comments boxes and the comments column.
