@@ -11,10 +11,11 @@ Turn comments and pingbacks off everywhere or by post type, and hide their scree
 
 == Description ==
 
-Performant Disable Comments is in development and not yet released.
+Turns comments and pingbacks off everywhere or for the post types you choose, hides their screens, and never deletes a stored comment. Turn the plugin off and they come back. Settings → Disable Comments shows the scope, how many comments are kept, and what is removed.
 
 == Changelog ==
 
 = 0.1.0 =
 * In development.
+* New: Settings → Disable Comments.
 * For each post type that is off, removes the Discussion and Comments boxes and the comments column.

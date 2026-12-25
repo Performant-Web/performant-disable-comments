@@ -6,9 +6,13 @@ import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 // screen: the PR that adds it puts its entry in OURS. Entries are compared by link, so update counts and other badges in their labels don't matter.
 const PLUGIN = 'performant-disable-comments/performant-disable-comments';
 
+// With the default settings (comments off, SPEC §8.1) activation removes the Comments menu and the
+// Discussion settings page (SPEC §7 F4): these are the only entries it may remove.
+const REMOVED = [ 'edit-comments.php', 'options-general.php → options-discussion.php' ];
+
 type Entry = { key: string; label: string };
 
-const OURS: Entry[] = [];
+const OURS: Entry[] = [ { key: 'options-general.php → options-general.php?page=performant-disable-comments', label: 'Disable Comments' } ];
 
 async function menuSnapshot( page: Page ): Promise< Entry[] > {
 	await page.goto( '/wp-admin/index.php' );
@@ -40,7 +44,7 @@ test.describe( 'Org pain suite: our menu entries only', () => {
 
 		const beforeKeys = new Set( before.map( ( entry ) => entry.key ) );
 		const afterKeys = new Set( after.map( ( entry ) => entry.key ) );
-		expect( before.filter( ( entry ) => ! afterKeys.has( entry.key ) ), 'entries that activation removed' ).toEqual( [] );
+		expect( before.filter( ( entry ) => ! afterKeys.has( entry.key ) ).map( ( entry ) => entry.key ), 'entries that activation removed (SPEC §7 F4)' ).toEqual( REMOVED );
 		expect( after.filter( ( entry ) => ! beforeKeys.has( entry.key ) ), 'entries that activation added (SPEC §9)' ).toEqual( OURS );
 	} );
 } );

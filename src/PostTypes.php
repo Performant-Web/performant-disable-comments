@@ -15,6 +15,13 @@ namespace Performant\DisableComments;
 final class PostTypes {
 
 	/**
+	 * Types that had comments support before this class removed it, for the settings screen.
+	 *
+	 * @var string[]
+	 */
+	private static array $stripped = array();
+
+	/**
 	 * Add the hooks. Called after post types exist (SPEC §9 Order).
 	 */
 	public static function register(): void {
@@ -30,6 +37,15 @@ final class PostTypes {
 	public static function unregister(): void {
 		remove_action( 'init', array( self::class, 'strip_all' ), 999 );
 		remove_action( 'registered_post_type', array( self::class, 'strip_type' ) );
+	}
+
+	/**
+	 * Types that supported comments before they were turned off.
+	 *
+	 * @return string[]
+	 */
+	public static function stripped(): array {
+		return self::$stripped;
 	}
 
 	/**
@@ -49,6 +65,9 @@ final class PostTypes {
 	public static function strip_type( string $post_type ): void {
 		if ( ! Scope::is_off( $post_type ) ) {
 			return;
+		}
+		if ( post_type_supports( $post_type, 'comments' ) ) {
+			self::$stripped[] = $post_type;
 		}
 		remove_post_type_support( $post_type, 'comments' );
 		remove_post_type_support( $post_type, 'trackbacks' );
