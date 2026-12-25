@@ -31,9 +31,19 @@ final class Plugin {
 		add_action( 'admin_init', array( Lifecycle::class, 'ensure_option' ) );
 		add_action( 'wp_initialize_site', array( Lifecycle::class, 'on_new_site' ), 100 );
 
+		add_action( 'init', array( self::class, 'register_surfaces' ), 20 );
+
 		/**
 		 * Fires once the plugin has booted.
 		 */
 		do_action( 'perfdc_loaded' );
+	}
+
+	/**
+	 * Hook the read-time components, after post types exist (SPEC §9 Order).
+	 */
+	public static function register_surfaces(): void {
+		Closer::register();
+		Headers::register();
 	}
 }
