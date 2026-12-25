@@ -46,5 +46,6 @@ final class Plugin {
 		PostTypes::register();
 		Closer::register();
 		Headers::register();
+		AdminScreens::register();
 	}
 }
