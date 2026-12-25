@@ -28,6 +28,9 @@ final class Plugin {
 		}
 		self::$booted = true;
 
+		add_action( 'admin_init', array( Lifecycle::class, 'ensure_option' ) );
+		add_action( 'wp_initialize_site', array( Lifecycle::class, 'on_new_site' ), 100 );
+
 		/**
 		 * Fires once the plugin has booted.
 		 */
