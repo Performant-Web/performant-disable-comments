@@ -13,10 +13,17 @@ Turn comments and pingbacks off everywhere or by post type, and hide their scree
 
 Turns comments and pingbacks off everywhere or for the post types you choose, hides their screens, and never deletes a stored comment. Turn the plugin off and they come back. Settings → Disable Comments shows the scope, how many comments are kept, and what is removed.
 
+== Frequently Asked Questions ==
+
+= How do I get support? =
+
+Open Settings → Disable Comments, copy the Copy diagnostics block at the bottom (or Tools → Site Health → Info) and paste your diagnostics into your support request. It lists versions and settings only, and nothing is sent anywhere.
+
 == Changelog ==
 
 = 0.1.0 =
 * In development.
 * New: Settings → Disable Comments.
+* New: Copy diagnostics, a plain-text block on the settings screen and in Site Health → Info.
 * New: WP-CLI: `wp performant-disable-comments status` and `set --scope=all|<types>`.
 * For each post type that is off, removes the Discussion and Comments boxes and the comments column.

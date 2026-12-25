@@ -82,6 +82,24 @@
 			} );
 	} );
 
+	const copy = document.getElementById( 'perfdc-copy' );
+	const area = document.getElementById( 'perfdc-diagnostics' );
+	const copied = document.getElementById( 'perfdc-copied' );
+	if ( copy && area && window.navigator.clipboard ) {
+		// Without JavaScript or the clipboard API the button stays hidden; select all in the textarea works.
+		copy.hidden = false;
+		copy.addEventListener( 'click', () => {
+			window.navigator.clipboard
+				.writeText( area.value )
+				.then( () => {
+					copied.textContent = config.copied;
+				} )
+				.catch( () => {
+					area.select();
+				} );
+		} );
+	}
+
 	const stop = document.getElementById( 'perfdc-stop' );
 	if ( stop ) {
 		stop.addEventListener( 'click', () => {

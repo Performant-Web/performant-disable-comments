@@ -55,6 +55,7 @@ final class Plugin {
 		Headers::register();
 		AdminScreens::register();
 		SettingsScreen::register();
+		Diagnostics::register();
 		Assets::register();
 		Feeds::register();
 		RestRoutes::register();
