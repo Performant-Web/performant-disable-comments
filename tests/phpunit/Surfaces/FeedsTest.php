@@ -72,4 +72,86 @@ class FeedsTest extends WP_UnitTestCase {
 		$this->assertContains( (string) $post['post_id'], $post_ids );
 		$this->assertNotContains( (string) $page['post_id'], $post_ids );
 	}
+
+	public function test_feed_of_an_off_post_is_404_and_its_control_is_200() {
+		$this->set_permalink_structure( '/%postname%/' );
+		Settings::save( array( 'scope' => array( 'page' ) ) );
+		$off     = CommentsFixture::post_with_comments( 'post', 1 );
+		$control = CommentsFixture::post_with_comments( 'post', 1 );
+		$this->turn_off_post( $off['post_id'] );
+
+		$off_slug     = get_post_field( 'post_name', $off['post_id'] );
+		$control_slug = get_post_field( 'post_name', $control['post_id'] );
+
+		$this->assertSame( 404, FrontRequest::get( home_url( "/{$off_slug}/feed/" ) )['status'] );
+		$this->assertSame( 200, FrontRequest::get( home_url( "/{$control_slug}/feed/" ) )['status'] );
+	}
+
+	public function test_comment_feed_link_is_removed_for_an_off_post_only() {
+		$this->set_permalink_structure( '/%postname%/' );
+		add_theme_support( 'automatic-feed-links' );
+		Settings::save( array( 'scope' => array( 'page' ) ) );
+		$off     = CommentsFixture::post_with_comments( 'post', 1 );
+		$control = CommentsFixture::post_with_comments( 'post', 1 );
+		$this->turn_off_post( $off['post_id'] );
+		$off_slug     = get_post_field( 'post_name', $off['post_id'] );
+		$control_slug = get_post_field( 'post_name', $control['post_id'] );
+
+		$html = FrontRequest::get( get_permalink( $off['post_id'] ) )['html'];
+		$this->assertSame( '', $this->comment_links( $html, $off_slug ) );
+		$this->assertSame( '', get_post_comments_feed_link( $off['post_id'] ) );
+
+		$html = FrontRequest::get( get_permalink( $control['post_id'] ) )['html'];
+		$this->assertNotSame( '', $this->comment_links( $html, $control_slug ) );
+		$this->assertNotSame( '', get_post_comments_feed_link( $control['post_id'] ) );
+	}
+
+	public function test_site_feed_lists_no_comments_when_every_type_is_off() {
+		$this->set_permalink_structure( '/%postname%/' );
+		Settings::save( array( 'scope' => 'all' ) );
+		CommentsFixture::post_with_comments( 'post', 1 );
+		// Take the 404 out, so the request reaches the feed query and only the SQL limit is under test.
+		remove_action( 'template_redirect', array( Feeds::class, 'maybe_404' ), 1 );
+		// Read the feed's comments before the lab prints the page, which replaces them.
+		$seen = null;
+		add_action(
+			'template_redirect',
+			static function () use ( &$seen ) {
+				$seen = $GLOBALS['wp_query']->comments;
+			}
+		);
+
+		FrontRequest::get( home_url( '/comments/feed/' ) );
+
+		$this->assertIsArray( $seen );
+		$this->assertEmpty( $seen );
+	}
+
+	/**
+	 * The alternate links that point at one post's comment feed.
+	 *
+	 * @param string $html Page HTML.
+	 * @param string $slug Post slug.
+	 * @return string
+	 */
+	private function comment_links( string $html, string $slug ): string {
+		preg_match_all( '#<link rel="alternate"[^>]*>#', $html, $m );
+		return implode( "\n", array_filter( $m[0], static fn( $tag ) => str_contains( $tag, "/{$slug}/feed/" ) ) );
+	}
+
+	/**
+	 * Turn comments off for one post through the developer filter.
+	 *
+	 * @param int $post_id Post ID.
+	 */
+	private function turn_off_post( int $post_id ): void {
+		add_filter(
+			'perfdc_is_off',
+			static function ( $off, $post_type, $id ) use ( $post_id ) {
+				return $id === $post_id ? true : $off;
+			},
+			10,
+			3
+		);
+	}
 }
