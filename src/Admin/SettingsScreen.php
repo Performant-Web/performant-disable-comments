@@ -249,6 +249,7 @@ final class SettingsScreen {
 		$listed  = $all ? array() : (array) $value['scope'];
 		$own     = self::sites_with_own_setting();
 		$sites   = (int) get_sites( array( 'count' => true ) );
+		$follow  = max( 0, $sites - $own );
 		$main_id = get_main_site_id();
 		$switch  = get_current_blog_id() !== $main_id;
 		if ( $switch ) {
@@ -263,16 +264,7 @@ final class SettingsScreen {
 					<?php self::scope_row( $all, $listed, (array) $value['left_on'], false ); ?>
 				</table>
 				<p>
-					<?php
-					echo esc_html(
-						sprintf(
-							/* translators: 1: number of sites that follow the network setting, 2: number of sites with their own setting. */
-							__( '%1$s sites follow this setting. %2$s sites have their own setting.', 'performant-disable-comments' ),
-							number_format_i18n( max( 0, $sites - $own ) ),
-							number_format_i18n( $own )
-						)
-					);
-					?>
+					<?php echo esc_html( self::count_line( $follow, $own ) ); ?>
 				</p>
 				<p class="submit">
 					<button type="submit" class="button button-primary"><?php esc_html_e( 'Save network setting', 'performant-disable-comments' ); ?></button>
@@ -284,6 +276,27 @@ final class SettingsScreen {
 		if ( $switch ) {
 			restore_current_blog();
 		}
+	}
+
+	/**
+	 * "N sites follow this setting. M sites have their own setting.", with singular forms for one.
+	 *
+	 * @param int $follow Sites that follow the network setting.
+	 * @param int $own    Sites that keep their own setting.
+	 * @return string
+	 */
+	private static function count_line( int $follow, int $own ): string {
+		$follow_text = sprintf(
+			/* translators: %s: number of sites that follow the network setting, formatted. */
+			_n( '%s site follows this setting.', '%s sites follow this setting.', $follow, 'performant-disable-comments' ),
+			number_format_i18n( $follow )
+		);
+		$own_text = sprintf(
+			/* translators: %s: number of sites that have their own setting, formatted. */
+			_n( '%s site has its own setting.', '%s sites have their own setting.', $own, 'performant-disable-comments' ),
+			number_format_i18n( $own )
+		);
+		return $follow_text . ' ' . $own_text;
 	}
 
 	/**
