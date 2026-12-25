@@ -219,7 +219,7 @@ Edge cases: a post type added after saving "All"; a post type registered without
 - Settings are saved with `manage_options` and a nonce, validated against registered post type names (a list of known slugs, never free text).
 
 ## 14. Install, upgrade, deactivate, uninstall
-Activation applies the default (§8.1): comments off except `product`; no notice. Deactivation: everything is back; settings kept. Uninstall removes the two options only, unless "keep data" is ticked; **no comment is ever touched**.
+Activation applies the default (§8.1): comments off except `product`; no notice. Deactivation: everything is back; settings kept. Uninstall removes the two options only, unless "keep data" is ticked; **no comment is ever touched**. On a network, each site's "keep data" keeps that site's option, and the main site's also keeps `perfdc_network`.
 
 ## 15. Open questions
 1. **Resolved 2026-12-25.** The leader's WordPress.org page and readme were read (sources in §4); every free feature is a row in §4 parity, marked v0.1, later, not doing or decide. (The developer, first issue; the lead checks.)
