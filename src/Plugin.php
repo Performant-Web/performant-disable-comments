@@ -47,5 +47,7 @@ final class Plugin {
 		Closer::register();
 		Headers::register();
 		AdminScreens::register();
+		Assets::register();
+		Feeds::register();
 	}
 }
