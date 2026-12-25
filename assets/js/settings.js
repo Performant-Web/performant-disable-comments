@@ -10,6 +10,15 @@
 	const removed = document.getElementById( 'perfdc-removed' );
 	const leaveProduct = form.elements.leave_product;
 	const keepData = form.elements.keep_data;
+	const base = '/performant-disable-comments/v1/';
+
+	const call = ( path, method, data ) =>
+		window.wp.apiFetch( {
+			path: base + path,
+			method,
+			data,
+			headers: { 'X-WP-Nonce': config.nonce },
+		} );
 
 	const scope = () =>
 		form.querySelector( 'input[name="scope"]:checked' ).value;
@@ -44,8 +53,13 @@
 
 	form.addEventListener( 'submit', ( event ) => {
 		event.preventDefault();
-		const data = { keep_data: !! keepData.checked };
-		if ( scope() === 'all' ) {
+		const data = {};
+		if ( keepData ) {
+			data.keep_data = !! keepData.checked;
+		}
+		if ( config.status === 'following' ) {
+			// The scope fields show the network value; don't copy it into this site.
+		} else if ( scope() === 'all' ) {
 			data.scope = 'all';
 			if ( leaveProduct ) {
 				data.left_on = leaveProduct.checked ? [ config.product ] : [];
@@ -54,16 +68,12 @@
 			data.scope = types();
 		}
 		notice( 'info', config.saving );
-		window.wp
-			.apiFetch( {
-				path: '/performant-disable-comments/v1/settings',
-				method: 'POST',
-				data,
-				headers: { 'X-WP-Nonce': config.nonce },
-			} )
+		call( config.network ? 'network' : 'settings', 'POST', data )
 			.then( ( saved ) => {
-				removed.hidden =
-					saved.scope !== 'all' && saved.scope.length === 0;
+				if ( removed ) {
+					removed.hidden =
+						saved.scope !== 'all' && saved.scope.length === 0;
+				}
 				notice( 'success', config.saved );
 			} )
 			.catch( ( error ) => {
@@ -71,4 +81,22 @@
 				notice( 'error', config.failed + why );
 			} );
 	} );
+
+	const stop = document.getElementById( 'perfdc-stop' );
+	if ( stop ) {
+		stop.addEventListener( 'click', () => {
+			call( 'network', 'DELETE' )
+				.then( () => notice( 'success', config.cleared ) )
+				.catch( () => notice( 'error', config.failed ) );
+		} );
+	}
+
+	const own = document.getElementById( 'perfdc-own' );
+	if ( own ) {
+		own.addEventListener( 'click', () => {
+			call( 'settings', 'POST', { own: own.dataset.own === '1' } )
+				.then( () => window.location.reload() )
+				.catch( () => notice( 'error', config.failed ) );
+		} );
+	}
 } )();

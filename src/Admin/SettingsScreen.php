@@ -7,6 +7,7 @@
 
 namespace Performant\DisableComments\Admin;
 
+use Performant\DisableComments\Network;
 use Performant\DisableComments\PostTypes;
 use Performant\DisableComments\Settings;
 use WP_Post_Type;
@@ -31,6 +32,7 @@ final class SettingsScreen {
 	 */
 	public static function register(): void {
 		add_action( 'admin_menu', array( self::class, 'add_page' ) );
+		add_action( 'network_admin_menu', array( self::class, 'add_network_page' ) );
 		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue' ) );
 	}
 
@@ -39,6 +41,7 @@ final class SettingsScreen {
 	 */
 	public static function unregister(): void {
 		remove_action( 'admin_menu', array( self::class, 'add_page' ) );
+		remove_action( 'network_admin_menu', array( self::class, 'add_network_page' ) );
 		remove_action( 'admin_enqueue_scripts', array( self::class, 'enqueue' ) );
 		self::$hook = false;
 	}
@@ -53,6 +56,23 @@ final class SettingsScreen {
 			'manage_options',
 			self::SLUG,
 			array( self::class, 'render' )
+		);
+	}
+
+	/**
+	 * Add the page under Network Admin → Settings, only when the plugin is network-active and the user may manage the network.
+	 */
+	public static function add_network_page(): void {
+		if ( ! Network::network_active() ) {
+			return;
+		}
+		self::$hook = add_submenu_page(
+			'settings.php',
+			__( 'Disable Comments', 'performant-disable-comments' ),
+			__( 'Disable Comments', 'performant-disable-comments' ),
+			'manage_network_options',
+			self::SLUG,
+			array( self::class, 'render_network' )
 		);
 	}
 
@@ -72,6 +92,9 @@ final class SettingsScreen {
 			'failed'  => __( 'Settings not saved. Nothing was changed.', 'performant-disable-comments' ),
 			'saving'  => __( 'Saving…', 'performant-disable-comments' ),
 			'product' => 'product',
+			'network' => is_network_admin(),
+			'status'  => Network::status(),
+			'cleared' => __( 'The network setting is removed.', 'performant-disable-comments' ),
 		);
 		wp_add_inline_script( 'perfdc-settings', 'window.perfdcSettings = ' . wp_json_encode( $config ) . ';', 'before' );
 	}
@@ -102,61 +125,23 @@ final class SettingsScreen {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'Sorry, you are not allowed to access this page.', 'performant-disable-comments' ), 403 );
 		}
+		$status   = Network::status();
 		$settings = Settings::get();
-		$all      = 'all' === $settings['scope'];
-		$listed   = $all ? array() : (array) $settings['scope'];
-		$left_on  = (array) $settings['left_on'];
+		$shown    = 'following' === $status ? Settings::effective() : $settings;
+		$all      = 'all' === $shown['scope'];
+		$listed   = $all ? array() : (array) $shown['scope'];
+		$left_on  = (array) $shown['left_on'];
 		$any_off  = $all || array() !== $listed;
-		$has_prod = post_type_exists( 'product' );
 		// One query; wp_count_comments() runs five. Same number: everything except spam and trash.
 		$total = (int) get_comments( array( 'count' => true ) );
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Disable Comments', 'performant-disable-comments' ); ?></h1>
 			<div id="perfdc-result" role="status" aria-live="polite"></div>
+			<?php self::status_line( $status ); ?>
 			<form id="perfdc-form" method="post" action="">
 				<table class="form-table" role="presentation">
-					<tr>
-						<th scope="row"><?php esc_html_e( 'Turn comments off for', 'performant-disable-comments' ); ?></th>
-						<td>
-							<fieldset>
-								<legend class="screen-reader-text"><?php esc_html_e( 'Turn comments off for', 'performant-disable-comments' ); ?></legend>
-								<p>
-									<label>
-										<input type="radio" name="scope" value="all" <?php checked( $all ); ?> />
-										<?php esc_html_e( 'All post types', 'performant-disable-comments' ); ?>
-									</label>
-								</p>
-								<?php if ( $has_prod ) : ?>
-									<p>
-										<label>
-											<input type="checkbox" name="leave_product" <?php checked( in_array( 'product', $left_on, true ) ); ?> />
-											<?php esc_html_e( 'Leave product reviews on', 'performant-disable-comments' ); ?>
-										</label>
-									</p>
-								<?php endif; ?>
-								<p>
-									<label>
-										<input type="radio" name="scope" value="list" <?php checked( ! $all ); ?> />
-										<?php esc_html_e( 'Only these post types', 'performant-disable-comments' ); ?>
-									</label>
-								</p>
-								<?php foreach ( self::post_types() as $type ) : ?>
-									<p>
-										<label>
-											<input type="checkbox" name="types[]" value="<?php echo esc_attr( $type->name ); ?>" <?php checked( in_array( $type->name, $listed, true ) ); ?> />
-											<?php echo esc_html( $type->labels->name ); ?>
-										</label>
-									</p>
-								<?php endforeach; ?>
-								<?php if ( $has_prod ) : ?>
-									<p id="perfdc-product-on" <?php echo self::product_on( $all, $listed, $left_on ) ? '' : 'hidden'; ?>>
-										<?php esc_html_e( 'Product reviews are left on.', 'performant-disable-comments' ); ?>
-									</p>
-								<?php endif; ?>
-							</fieldset>
-						</td>
-					</tr>
+					<?php self::scope_row( $all, $listed, $left_on, 'following' === $status ); ?>
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Stored comments', 'performant-disable-comments' ); ?></th>
 						<td>
@@ -199,6 +184,169 @@ final class SettingsScreen {
 				<?php submit_button( __( 'Save Changes', 'performant-disable-comments' ) ); ?>
 			</form>
 		</div>
+		<?php
+	}
+
+	/**
+	 * On a network-active site: whether it follows the network setting, with the button that switches.
+	 *
+	 * @param string $status `none`, `following` or `own`.
+	 */
+	private static function status_line( string $status ): void {
+		if ( 'none' === $status ) {
+			return;
+		}
+		$following = 'following' === $status;
+		?>
+		<p id="perfdc-network-state">
+			<?php
+			echo esc_html(
+				$following
+					? __( 'This site follows the network setting.', 'performant-disable-comments' )
+					: __( "This site uses its own setting. Network changes don't apply here.", 'performant-disable-comments' )
+			);
+			?>
+			<button type="button" class="button" id="perfdc-own" data-own="<?php echo $following ? '1' : '0'; ?>">
+				<?php echo esc_html( $following ? __( "Use this site's setting", 'performant-disable-comments' ) : __( 'Follow the network setting', 'performant-disable-comments' ) ); ?>
+			</button>
+		</p>
+		<?php
+	}
+
+	/**
+	 * Print the Network Admin page: the network scope, and how many sites it reaches.
+	 */
+	public static function render_network(): void {
+		if ( ! current_user_can( 'manage_network_options' ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to access this page.', 'performant-disable-comments' ), 403 );
+		}
+		$value   = Network::get() ?? array(
+			'scope'   => 'all',
+			'left_on' => array(),
+		);
+		$all     = 'all' === $value['scope'];
+		$listed  = $all ? array() : (array) $value['scope'];
+		$own     = self::sites_with_own_setting();
+		$sites   = (int) get_sites( array( 'count' => true ) );
+		$main_id = get_main_site_id();
+		$switch  = get_current_blog_id() !== $main_id;
+		if ( $switch ) {
+			switch_to_blog( $main_id );
+		}
+		?>
+		<div class="wrap">
+			<h1><?php esc_html_e( 'Disable Comments', 'performant-disable-comments' ); ?></h1>
+			<div id="perfdc-result" role="status" aria-live="polite"></div>
+			<form id="perfdc-form" method="post" action="">
+				<table class="form-table" role="presentation">
+					<?php self::scope_row( $all, $listed, (array) $value['left_on'], false ); ?>
+				</table>
+				<p>
+					<?php
+					echo esc_html(
+						sprintf(
+							/* translators: 1: number of sites that follow the network setting, 2: number of sites with their own setting. */
+							__( '%1$s sites follow this setting. %2$s sites have their own setting.', 'performant-disable-comments' ),
+							number_format_i18n( max( 0, $sites - $own ) ),
+							number_format_i18n( $own )
+						)
+					);
+					?>
+				</p>
+				<p class="submit">
+					<button type="submit" class="button button-primary"><?php esc_html_e( 'Save network setting', 'performant-disable-comments' ); ?></button>
+					<button type="button" class="button" id="perfdc-stop"><?php esc_html_e( 'Stop using a network setting', 'performant-disable-comments' ); ?></button>
+				</p>
+			</form>
+		</div>
+		<?php
+		if ( $switch ) {
+			restore_current_blog();
+		}
+	}
+
+	/**
+	 * How many sites use their own setting, counted 100 sites at a time. Only this page pays for it.
+	 *
+	 * @return int
+	 */
+	private static function sites_with_own_setting(): int {
+		$own    = 0;
+		$offset = 0;
+		$found  = 100;
+		while ( 100 === $found ) {
+			$ids = get_sites(
+				array(
+					'fields'  => 'ids',
+					'number'  => 100,
+					'offset'  => $offset,
+					'orderby' => 'id',
+					'order'   => 'ASC',
+				)
+			);
+			foreach ( $ids as $id ) {
+				$stored = get_blog_option( (int) $id, Settings::OPTION, array() );
+				$own   += is_array( $stored ) && ! empty( $stored['own'] ) ? 1 : 0;
+			}
+			$offset += 100;
+			$found   = count( $ids );
+		}
+		return $own;
+	}
+
+	/**
+	 * The "Turn comments off for" row, shared by the site screen and the network page.
+	 *
+	 * @param bool     $all      Scope is "all".
+	 * @param string[] $listed   Types listed as off.
+	 * @param string[] $left_on  Types left on under "all".
+	 * @param bool     $locked Show the values without letting the user change them.
+	 */
+	private static function scope_row( bool $all, array $listed, array $left_on, bool $locked ): void {
+		$has_prod = post_type_exists( 'product' );
+		$lock     = $locked ? 'disabled' : '';
+		?>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Turn comments off for', 'performant-disable-comments' ); ?></th>
+						<td>
+							<fieldset>
+								<legend class="screen-reader-text"><?php esc_html_e( 'Turn comments off for', 'performant-disable-comments' ); ?></legend>
+								<p>
+									<label>
+										<input type="radio" name="scope" value="all" <?php checked( $all ); ?> <?php echo esc_attr( $lock ); ?> />
+										<?php esc_html_e( 'All post types', 'performant-disable-comments' ); ?>
+									</label>
+								</p>
+								<?php if ( $has_prod ) : ?>
+									<p>
+										<label>
+											<input type="checkbox" name="leave_product" <?php checked( in_array( 'product', $left_on, true ) ); ?> <?php echo esc_attr( $lock ); ?> />
+											<?php esc_html_e( 'Leave product reviews on', 'performant-disable-comments' ); ?>
+										</label>
+									</p>
+								<?php endif; ?>
+								<p>
+									<label>
+										<input type="radio" name="scope" value="list" <?php checked( ! $all ); ?> <?php echo esc_attr( $lock ); ?> />
+										<?php esc_html_e( 'Only these post types', 'performant-disable-comments' ); ?>
+									</label>
+								</p>
+								<?php foreach ( self::post_types() as $type ) : ?>
+									<p>
+										<label>
+											<input type="checkbox" name="types[]" value="<?php echo esc_attr( $type->name ); ?>" <?php checked( in_array( $type->name, $listed, true ) ); ?> <?php echo esc_attr( $lock ); ?> />
+											<?php echo esc_html( $type->labels->name ); ?>
+										</label>
+									</p>
+								<?php endforeach; ?>
+								<?php if ( $has_prod ) : ?>
+									<p id="perfdc-product-on" <?php echo self::product_on( $all, $listed, $left_on ) ? '' : 'hidden'; ?>>
+										<?php esc_html_e( 'Product reviews are left on.', 'performant-disable-comments' ); ?>
+									</p>
+								<?php endif; ?>
+							</fieldset>
+						</td>
+					</tr>
 		<?php
 	}
 

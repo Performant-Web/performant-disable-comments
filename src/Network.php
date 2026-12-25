@@ -111,7 +111,7 @@ final class Network {
 	 *
 	 * @return bool
 	 */
-	private static function network_active(): bool {
+	public static function network_active(): bool {
 		$active = get_site_option( 'active_sitewide_plugins', array() );
 		return is_array( $active ) && isset( $active[ plugin_basename( PERFDC_FILE ) ] );
 	}
