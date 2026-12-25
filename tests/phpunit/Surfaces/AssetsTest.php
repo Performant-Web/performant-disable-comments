@@ -89,4 +89,33 @@ class AssetsTest extends WP_UnitTestCase {
 		$this->assertContains( (string) $post['post_id'], $post_ids );
 		$this->assertNotContains( (string) $page['post_id'], $post_ids );
 	}
+
+	public function test_comment_reply_is_gone_on_an_off_post_only() {
+		Settings::save( array( 'scope' => array( 'page' ) ) );
+		$off     = CommentsFixture::post_with_comments( 'post', 1 );
+		$control = CommentsFixture::post_with_comments( 'post', 1 );
+		$this->turn_off_post( $off['post_id'] );
+
+		$off_res     = FrontRequest::get( get_permalink( $off['post_id'] ) );
+		$control_res = FrontRequest::get( get_permalink( $control['post_id'] ) );
+
+		$this->assertNotContains( 'comment-reply', $off_res['scripts'] );
+		$this->assertContains( 'comment-reply', $control_res['scripts'] );
+	}
+
+	/**
+	 * Turn comments off for one post through the developer filter.
+	 *
+	 * @param int $post_id Post ID.
+	 */
+	private function turn_off_post( int $post_id ): void {
+		add_filter(
+			'perfdc_is_off',
+			static function ( $off, $post_type, $id ) use ( $post_id ) {
+				return $id === $post_id ? true : $off;
+			},
+			10,
+			3
+		);
+	}
 }
