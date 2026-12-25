@@ -161,7 +161,7 @@ All free, v0.1:
 ## 9. Design
 - **Components** (CORE C2, C3, C4, C8, C12 and C13 excluded): `Scope` (which types are off, from settings and defaults), `Closer` (`comments_open`, `pings_open`, `comments_array`, `get_comments_number`, comments template and blocks), `PostTypes` (remove support, boxes and columns), `AdminScreens` (menus, widget, admin bar, direct-URL redirects), `Assets` (scripts and widget), `Feeds`, `RestRoutes`, `XmlRpc`, `Headers` (`X-Pingback`), `Network` (network setting and site override), `Settings`, `Admin\SettingsScreen`, `Rest`, `Cli`.
 - **Direct addresses:** when the Comments menu is removed, `edit-comments.php`, `comment.php` and `options-discussion.php` redirect to the dashboard for everyone.
-- **XML-RPC methods removed** (to be checked against core's `wp_xmlrpc_server` list by the developer, §15.2): `wp.newComment`, `wp.getComments`, `wp.getComment`, `wp.editComment`, `wp.deleteComment`, `wp.getCommentStatusList`, `wp.getCommentCount`, `pingback.ping`, `pingback.extensions.getPingbacks`.
+- **XML-RPC methods removed** (checked against core's `wp_xmlrpc_server` list, §15.2): `wp.newComment`, `wp.getComments`, `wp.getComment`, `wp.editComment`, `wp.deleteComment`, `wp.getCommentStatusList`, `wp.getCommentCount`, `pingback.ping`, `pingback.extensions.getPingbacks`.
 - **Order:** filters registered on `init` after post types exist; menus removed late on `admin_menu`.
 
 | Stored | Where | Default | Removed on uninstall |
@@ -223,7 +223,7 @@ Activation applies the default (§8.1): comments off except `product`; no notice
 
 ## 15. Open questions
 1. **Resolved 2026-12-25.** The leader's WordPress.org page and readme were read (sources in §4); every free feature is a row in §4 parity, marked v0.1, later, not doing or decide. (The developer, first issue; the lead checks.)
-2. The XML-RPC method list in §9 against the oldest supported core. (The developer.)
+2. **Resolved 2026-12-25.** The XML-RPC method list in §9 matches the comment and pingback methods in `wp_xmlrpc_server::__construct()` (read on the dev stack's core; none have changed since 3.x). (The developer.)
 3. Which themes print their own comments markup without `comments_template()`; the v0.1 claim covers standard themes only. (The developer, with the theme matrix.)
 4. Whether a type added later under "All post types" inherits the setting (this draft says yes, with `product` the only default exception). (The developer, confirmed in the issue's Decisions.)
 
