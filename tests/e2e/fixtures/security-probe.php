@@ -11,7 +11,8 @@
  * - `admin_post`: the same for `admin_post_*` and `admin_post_nopriv_*`;
  * - `rest`: the REST routes under `/performant-disable-comments/` or with a callback in our plugin's folder;
  * - `nonce`: with `?nonce_for=<action>`, the current user's nonce for that action, so the spec can
- *   send a valid nonce from a user who lacks the capability.
+ *   send a valid nonce from a user who lacks the capability;
+ * - `multisite`: whether the site is a multisite, which decides whether the network REST route exists.
  *
  * admin-ajax.php runs as an admin request, so the plugin's admin hooks are all registered by then.
  *
@@ -109,6 +110,7 @@ add_action(
 				'admin_post' => perfdc_e2e_our_hooks( array( 'admin_post_', 'admin_post_nopriv_' ) ),
 				'rest'       => perfdc_e2e_our_routes(),
 				'nonce'      => '' === $nonce_for ? '' : wp_create_nonce( $nonce_for ),
+				'multisite'  => is_multisite(),
 			)
 		);
 	}
