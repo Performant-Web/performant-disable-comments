@@ -49,5 +49,7 @@ final class Plugin {
 		AdminScreens::register();
 		Assets::register();
 		Feeds::register();
+		RestRoutes::register();
+		XmlRpc::register();
 	}
 }
