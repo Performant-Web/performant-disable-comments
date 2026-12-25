@@ -68,6 +68,11 @@ class FrontRequest {
 			// A theme's single.php calls this; without it no comment or form could ever appear in the lab.
 			$GLOBALS['wp_stylesheet_path'] = get_stylesheet_directory(); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 			comments_template();
+			// The lab theme's comments.php is empty, so nothing prints the form. A real theme's comments.php calls
+			// comment_form(); core's comment_form() returns early when comments are closed, the gate Closer filters.
+			if ( is_singular() ) {
+				comment_form( array(), get_the_ID() );
+			}
 		}
 		return (string) ob_get_clean();
 	}

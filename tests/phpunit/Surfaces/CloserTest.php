@@ -57,6 +57,7 @@ class CloserTest extends WP_UnitTestCase {
 		$res = FrontRequest::get( get_permalink( $fx['post_id'] ) );
 
 		$this->assertStringContainsString( 'Lab comment comment.', $res['html'] );
+		$this->assertStringContainsString( 'id="commentform"', $res['html'] );
 	}
 
 	public function test_signed_out_submission_is_refused() {
