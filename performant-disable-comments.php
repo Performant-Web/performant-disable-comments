@@ -35,4 +35,7 @@ if ( ! Performant\DisableComments\Requirements::are_met( PHP_VERSION, get_blogin
 require_once __DIR__ . '/src/Autoloader.php';
 Performant\DisableComments\Autoloader::register( __DIR__ . '/src' );
 
+register_activation_hook( __FILE__, array( Performant\DisableComments\Lifecycle::class, 'activate' ) );
+register_deactivation_hook( __FILE__, array( Performant\DisableComments\Lifecycle::class, 'deactivate' ) );
+
 add_action( 'plugins_loaded', array( Performant\DisableComments\Plugin::class, 'boot' ) );
