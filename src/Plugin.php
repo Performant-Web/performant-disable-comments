@@ -51,6 +51,7 @@ final class Plugin {
 		Assets::register();
 		Feeds::register();
 		RestRoutes::register();
+		Rest::register();
 		XmlRpc::register();
 	}
 }
