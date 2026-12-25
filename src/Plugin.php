@@ -40,9 +40,10 @@ final class Plugin {
 	}
 
 	/**
-	 * Hook the read-time components, after post types exist (SPEC §9 Order).
+	 * Hook the components that act on post types and reads, after post types exist (SPEC §9 Order).
 	 */
 	public static function register_surfaces(): void {
+		PostTypes::register();
 		Closer::register();
 		Headers::register();
 	}

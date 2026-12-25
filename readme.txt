@@ -17,3 +17,4 @@ Performant Disable Comments is in development and not yet released.
 
 = 0.1.0 =
 * In development.
+* For each post type that is off, removes the Discussion and Comments boxes and the comments column.
