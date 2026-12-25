@@ -36,6 +36,10 @@ final class Plugin {
 
 		add_action( 'init', array( self::class, 'register_surfaces' ), 20 );
 
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			\WP_CLI::add_command( 'performant-disable-comments', Cli::class );
+		}
+
 		/**
 		 * Fires once the plugin has booted.
 		 */
