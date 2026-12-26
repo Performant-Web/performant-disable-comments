@@ -7,7 +7,7 @@
 | Slug | `performant-disable-comments` (free on WordPress.org: yes, checked 2026-12-25; the plugin URL redirected to search, which is not proof; recheck before the repo is created) |
 | Status | approved 2026-12-25 |
 | Category | site-health-performance |
-| Last updated | 2026-12-25 |
+| Last updated | 2026-12-26 (v0.2 added) |
 | Minimum versions | WordPress 6.8, PHP 8.0 (factory `research/PRODUCTION_PROFILE.md`) |
 | Research | factory `research/performant-disable-comments.md` |
 | Prefix | `perfdc_` (options, hooks); namespace `Performant\DisableComments`; REST `performant-disable-comments/v1`; CLI `wp performant-disable-comments` |
@@ -73,8 +73,8 @@ Figures from WordPress.org, 2026-12-25 (research).
 | Keep the Block Editor "Notes" working while other comments are off | v0.1 | F1, F6 |
 | Exclude the settings for chosen user roles | decide | — |
 | Clear page caches when settings are saved (deleting comments is not done in v0.1, §6.3) | v0.1 | — |
-| Configuration constants: keep the Discussion page; keep the comments template | later | — |
-| WPML compatibility | later | — |
+| Configuration constants: keep the Discussion page; keep the comments template | v0.2 | F11, F12 |
+| WPML compatibility | v0.2 | F13 |
 | Conditional rules by taxonomy term, page template or post age | not doing | §6.1 |
 | Export and import of settings (JSON, with a diff preview) | not doing | §6.1 |
 | Blocked-attempt counter in Site Health | not doing | §6.1 |
@@ -125,6 +125,14 @@ All free, v0.1:
 | F9 WP-CLI: `status`, `set --scope=all|<types>` | yes |
 | F10 Copy diagnostics (CORE C8) | yes |
 
+**v0.2** (written 2026-12-26 from the rows the parity table marks v0.2; v0.1 above is unchanged). All free, no outside connection, no new dependency, no new personal data:
+
+| Capability | In v0.2 |
+| --- | --- |
+| F11 **v0.2** Keep the Discussion page by constant: when `PERFDC_KEEP_DISCUSSION_PAGE` is `true` in `wp-config.php`, Settings → Discussion and `options-discussion.php` stay available even when no post type keeps comments; every other F4 removal still applies | yes |
+| F12 **v0.2** Keep the comments template by constant: when `PERFDC_KEEP_COMMENTS_TEMPLATE` is `true`, the theme's `comments_template()` file still loads on affected posts, with no stored comments and comments closed, instead of printing nothing | yes |
+| F13 **v0.2** WPML compatibility: the scope applies to every language version of a post by its post type; no per-language setting; the F2 to F7 surfaces stay closed for translated posts | yes |
+
 **Not doing (v1), and why:** deleting existing comments (a decision about stored data, out of v0.1); a timer that closes old posts (not a switch); spam filtering; per-post choices (WordPress already has the box).
 
 ## 8. User flows and acceptance criteria
@@ -158,8 +166,22 @@ All free, v0.1:
    - [ ] With another plugin that calls `wp_insert_comment()`, the row is created; it is hidden on the front end if the type is off.
    - [ ] With a theme that calls `comments_template()` directly, nothing prints (standard themes only in v0.1; §15.3).
 
+9. **Keep the Discussion page (v0.2, F11)**
+   - [ ] Given `PERFDC_KEEP_DISCUSSION_PAGE` is `true` and no type keeps comments, then Settings → Discussion is in the menu and `options-discussion.php` opens for an administrator, while the Comments menu, dashboard widget and admin-bar item are still gone.
+   - [ ] Given the constant is not defined, then F4 behaves as in flow 1.
+   - [ ] Given the constant is defined as anything other than boolean `true` (for example the string `'false'`), then it is ignored, and Copy diagnostics says so.
+   - [ ] Given the constant is `true`, then the settings screen says "Discussion settings kept by PERFDC_KEEP_DISCUSSION_PAGE" and offers no switch for it; a user without `manage_options` still can't open the page.
+10. **Keep the comments template (v0.2, F12)**
+   - [ ] Given `PERFDC_KEEP_COMMENTS_TEMPLATE` is `true` and a classic theme calls `comments_template()` on an affected post, then the theme's comments file loads, `have_comments()` is false, `comments_open()` is false and no form prints.
+   - [ ] Given the constant is not defined or not `true`, then nothing prints, as in flow 4.
+   - [ ] Given the constant is `true`, then stored comments are still hidden from the template, no row is written, and the core Comments blocks still render nothing.
+11. **WPML (v0.2, F13)**
+   - [ ] Given a post and its translation of the same post type, when that type is off, then both read as closed on the front end, in REST and in XML-RPC, and neither shows a comments box in wp-admin.
+   - [ ] Given the translation plugin is not active, then no code of F13 runs and no query is added.
+   - [ ] Given a translated post of a type that is left on (`product`), then it stays open.
+
 ## 9. Design
-- **Components** (CORE C2, C3, C4, C8, C12 and C13 excluded): `Scope` (which types are off, from settings and defaults), `Closer` (`comments_open`, `pings_open`, `comments_array`, `get_comments_number`, comments template and blocks), `PostTypes` (remove support, boxes and columns), `AdminScreens` (menus, widget, admin bar, direct-URL redirects), `Assets` (scripts and widget), `Feeds`, `RestRoutes`, `XmlRpc`, `Headers` (`X-Pingback`), `Network` (network setting and site override), `Settings` (also clears page caches after a changed save; `Network` clears each changed site's page caches after a changed network save, a cleared network setting, or a site returning to the network setting), `Admin\SettingsScreen`, `Diagnostics` (the F10 block and Site Health section), `Rest`, `Cli`.
+- **Components** (CORE C2, C3, C4, C8, C12 and C13 excluded): `Scope` (which types are off, from settings and defaults), `Closer` (`comments_open`, `pings_open`, `comments_array`, `get_comments_number`, comments template and blocks), `PostTypes` (remove support, boxes and columns), `AdminScreens` (menus, widget, admin bar, direct-URL redirects), `Assets` (scripts and widget), `Feeds`, `RestRoutes`, `XmlRpc`, `Headers` (`X-Pingback`), `Network` (network setting and site override), `Settings` (also clears page caches after a changed save; `Network` clears each changed site's page caches after a changed network save, a cleared network setting, or a site returning to the network setting), `Admin\SettingsScreen`, `Diagnostics` (the F10 block and Site Health section), `Rest`, `Cli`. **v0.2 adds:** `Constants` (reads `PERFDC_KEEP_DISCUSSION_PAGE` and `PERFDC_KEEP_COMMENTS_TEMPLATE`; `AdminScreens` and `Closer` ask it), `Compat` (the WPML code of F13; loaded only when the translation plugin is active).
 - **Direct addresses:** when the Comments menu is removed, `edit-comments.php`, `comment.php` and `options-discussion.php` redirect to the dashboard for everyone.
 - **XML-RPC methods removed** (checked against core's `wp_xmlrpc_server` list, §15.2): `wp.newComment`, `wp.getComments`, `wp.getComment`, `wp.editComment`, `wp.deleteComment`, `wp.getCommentStatusList`, `wp.getCommentCount`, `pingback.ping`, `pingback.extensions.getPingbacks`.
 - **Order:** filters registered on `init` after post types exist; menus removed late on `admin_menu`.
@@ -171,6 +193,7 @@ All free, v0.1:
 
 - **REST:** `GET/POST /settings`; `manage_options`, REST nonce. Network: `manage_network_options`.
 - **Hooks:** filter `perfdc_is_off( $off, $post_type, $post_id )` to decide per request; no other hooks.
+- **v0.2 states:** *F11/F12:* constant unset = v0.1 behaviour (empty state); constant set to anything but `true` = ignored, named in Copy diagnostics (error state); constant `true` = a read-only line on the screen (it can't be changed there, and saving settings never writes it). Nothing is stored for either constant, so the stored-data table, uninstall and REST are unchanged. *F13:* no setting and no screen; if the translation plugin is missing there is nothing to show. Permissions for all three are the v0.1 ones.
 - **Admin:** Settings → Disable Comments (Network Admin → Settings on multisite). The scope first (all, or a list of post types with "Product reviews are left on" beside `product`), the kept-comments count, a short "what is removed" list. States: saved, save failed (nothing changed), "following the network setting".
 
 | Component | Flows (§8) | Roles |
@@ -180,6 +203,8 @@ All free, v0.1:
 | `Feeds`, `RestRoutes`, `XmlRpc` | 4 | signed out |
 | `Network` | 7 | super admin, site administrator |
 | `Settings`, `SettingsScreen`, `Rest`, `Cli` | 1, 2, 6, 7, 8 | administrator, super admin, shell |
+| `Constants` (v0.2) | 9, 10 | administrator, signed out |
+| `Compat` (v0.2) | 11 | signed out, administrator |
 
 ## 10. Performance budget
 
@@ -188,6 +213,7 @@ All free, v0.1:
 | Front-end page (active vs inactive) | +0 queries, 0 bytes of our code or markup; the comment script and comment markup disappear | PR gate |
 | Our admin screen | at most 3 queries of our own (the count of stored comments is one) | PHPUnit |
 | Background work | none | no scheduled events registered |
+| v0.2 front-end page (F12, F13) | still +0 queries: two `defined()` checks and, only with the translation plugin active, no query of our own; F11 runs in wp-admin only | PR gate, plus a run with the constant set |
 
 ## 11. Compatibility
 - Versions: factory `research/PRODUCTION_PROFILE.md`.
@@ -210,6 +236,10 @@ All free, v0.1:
 | §6.6 | front-end query budget in `bin/check` | +0 |
 | Flow 7 | `tests/phpunit/NetworkTest.php` (multisite) | Network, override, permission |
 | §6.7 | `tests/phpunit/InsertCommentTest.php` | `wp_insert_comment()` still inserts |
+| Flow 9 (v0.2, F11) | `tests/phpunit/KeepDiscussionTest.php` | Constant `true` keeps the page and nothing else; unset or non-`true` is v0.1 behaviour; no write to comment tables |
+| Flow 10 (v0.2, F12) | `tests/phpunit/KeepTemplateTest.php`, `tests/e2e/keep-template.spec.ts` | Template loads empty and closed; no form; blocks render nothing |
+| Flow 11 (v0.2, F13) | `tests/phpunit/TranslatedPostsTest.php` | A translated post of an off type reads closed on every surface; `product` stays open; no code runs without the plugin |
+| §6.6 (v0.2) | front-end query budget in `bin/check`, with each constant set | +0 |
 
 Edge cases: a post type added after saving "All"; a post type registered without comments support; a custom comment type (`review`, `pingback`); a post password; a comment feed with plain permalinks; wp-admin on a site with no posts; a user bookmarked on the Comments screen.
 
@@ -226,6 +256,9 @@ Activation applies the default (§8.1): comments off except `product`; no notice
 2. **Resolved 2026-12-25.** The XML-RPC method list in §9 matches the comment and pingback methods in `wp_xmlrpc_server::__construct()` (read on the dev stack's core; none have changed since 3.x). (The developer.)
 3. Which themes print their own comments markup without `comments_template()`; the v0.1 claim covers standard themes only. (The developer, with the theme matrix.)
 4. Whether a type added later under "All post types" inherits the setting (this draft says yes, with `product` the only default exception). (The developer, confirmed in the issue's Decisions.)
+
+5. **(v0.2)** How the code detects the translation plugin, and which of its behaviours (language switching, duplicated posts, translated comment counts) can make a translated post read open. Not known from this file; the lab finds out first. (The developer, with a test copy of the plugin, see Decisions for Mike in the v0.2 PR.)
+6. **(v0.2)** Whether the two constants should also be readable with `wp performant-disable-comments status`. This draft says yes, read-only (F9 already prints the state). (The developer.)
 
 ## 16. Sources
 - Installs, ratings, dates: https://api.wordpress.org/plugins/info/1.2/ (searches "disable comments"), 2026-12-25 (from the research).
