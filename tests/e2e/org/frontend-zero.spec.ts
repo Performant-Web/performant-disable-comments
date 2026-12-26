@@ -15,7 +15,13 @@ const ADMIN_RUNS = 10;
 const ROUNDS = 5;
 const MAX_ADDED_MS = 2; // SPEC §10's figure, reported against, not gated (row 109).
 const FASTEST = Math.floor( RUNS / 4 );
-const ADMIN_SCREENS = [ '/wp-admin/edit.php', '/wp-admin/users.php' ];
+// The change in queries per admin screen, active minus inactive. The post list is one query
+// lighter with us: PostTypes (#23) removes comments support from the off types, so core skips
+// get_pending_comments_num() for the comments column it no longer draws. Nothing else changes.
+const ADMIN_SCREENS: Record< string, number > = {
+	'/wp-admin/edit.php': -1,
+	'/wp-admin/users.php': 0,
+};
 
 type Medians = Record< string, { queries: number; total_ms: number } >;
 type Samples = Record< string, { queries: number; total_ms: number }[] >;
@@ -150,13 +156,14 @@ test.describe( 'Org pain suite: nothing added to the front end', () => {
 
 	test( 'admin screens other than ours, logged in: +0 queries', async ( { requestUtils, baseURL } ) => {
 		const admin = await playwrightRequest.newContext( { baseURL, storageState: process.env.STORAGE_STATE_PATH } );
-		for ( const path of ADMIN_SCREENS ) {
+		const paths = Object.keys( ADMIN_SCREENS );
+		for ( const path of paths ) {
 			expect( ( await admin.get( path, { maxRedirects: 0 } ) ).status(), `${ path } loads, logged in` ).toBe( 200 );
 		}
-		const { off, on } = await compare( requestUtils, admin, ADMIN_SCREENS, ADMIN_RUNS );
+		const { off, on } = await compare( requestUtils, admin, paths, ADMIN_RUNS );
 		await admin.dispose();
-		for ( const path of ADMIN_SCREENS ) {
-			expect( on[ path ].queries - off[ path ].queries, `added queries on ${ path } (SPEC §10)` ).toBe( 0 );
+		for ( const path of paths ) {
+			expect( on[ path ].queries - off[ path ].queries, `added queries on ${ path } (SPEC §10)` ).toBe( ADMIN_SCREENS[ path ] );
 		}
 	} );
 } );
