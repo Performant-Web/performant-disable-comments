@@ -189,12 +189,15 @@ class CloserTest extends WP_UnitTestCase {
 	public function test_custom_comment_types_are_hidden_and_writes_nothing() {
 		$fx     = CommentsFixture::post_with_comments();
 		$before = Checksum::take();
+		$stored = get_comments( array( 'post_id' => $fx['post_id'] ) );
+		$this->assertNotEmpty( $stored, 'The fixture must hand comments_array a non-empty input.' );
 
 		$res = FrontRequest::get( get_permalink( $fx['post_id'] ) );
 
 		$this->assertStringNotContainsString( 'Lab pingback comment.', $res['html'] );
 		$this->assertStringNotContainsString( 'Lab review comment.', $res['html'] );
 		$this->assertSame( 0, (int) get_comments_number( $fx['post_id'] ) );
+		$this->assertSame( array(), apply_filters( 'comments_array', $stored, $fx['post_id'] ) );
 		// Closer filters the front end only, so the stored rows must still be there.
 		$this->assertCount( 1, get_comments( array( 'post_id' => $fx['post_id'], 'type' => 'pingback', 'status' => 'approve' ) ) );
 		$this->assertCount( 1, get_comments( array( 'post_id' => $fx['post_id'], 'type' => 'review', 'status' => 'approve' ) ) );
@@ -202,16 +205,19 @@ class CloserTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Control: without Closer the custom-type comments show, so the negative test above can fail.
+	 * Control: without Closer the custom-type comments show and comments_array returns the stored rows,
+	 * so the negative assertions above can fail.
 	 */
 	public function test_custom_comment_types_show_without_closer() {
-		$fx = CommentsFixture::post_with_comments();
+		$fx     = CommentsFixture::post_with_comments();
+		$stored = get_comments( array( 'post_id' => $fx['post_id'] ) );
 		Closer::unregister();
 
 		$res = FrontRequest::get( get_permalink( $fx['post_id'] ) );
 
 		$this->assertStringContainsString( 'Lab pingback comment.', $res['html'] );
 		$this->assertStringContainsString( 'Lab review comment.', $res['html'] );
+		$this->assertCount( count( $stored ), apply_filters( 'comments_array', $stored, $fx['post_id'] ) );
 	}
 
 	/**
@@ -234,14 +240,49 @@ class CloserTest extends WP_UnitTestCase {
 		$fx     = CommentsFixture::post_with_comments( 'post', 3, array( 'post_password' => 'lab-secret' ) );
 		$before = Checksum::take();
 
-		$cookie             = 'wp-postpass_' . COOKIEHASH;
-		$_COOKIE[ $cookie ] = wp_hash_password( 'lab-secret' ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+		$cookie = 'wp-postpass_' . COOKIEHASH;
+		try {
+			$_COOKIE[ $cookie ] = $this->password_cookie_value(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+			// Make sure the cookie really counts as "password entered", so this case is not the signed-out one.
+			$this->assertFalse( post_password_required( $fx['post_id'] ) );
 
-		$res = FrontRequest::get( get_permalink( $fx['post_id'] ) );
-		unset( $_COOKIE[ $cookie ] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+			$res = FrontRequest::get( get_permalink( $fx['post_id'] ) );
+		} finally {
+			unset( $_COOKIE[ $cookie ] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+		}
 
 		$this->assert_password_post_closed( $fx['post_id'], $res['html'] );
 		$this->assertSame( $before, Checksum::take() );
+	}
+
+	/**
+	 * Control: same post, same cookie, without Closer. The comment and form show, so the closed assertions can fail.
+	 */
+	public function test_password_protected_post_with_cookie_shows_comments_without_closer() {
+		$fx = CommentsFixture::post_with_comments( 'post', 3, array( 'post_password' => 'lab-secret' ) );
+		Closer::unregister();
+
+		$cookie = 'wp-postpass_' . COOKIEHASH;
+		try {
+			$_COOKIE[ $cookie ] = $this->password_cookie_value(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+
+			$res = FrontRequest::get( get_permalink( $fx['post_id'] ) );
+		} finally {
+			unset( $_COOKIE[ $cookie ] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+		}
+
+		$this->assertStringContainsString( 'Lab comment comment.', $res['html'] );
+		$this->assertStringContainsString( 'id="commentform"', $res['html'] );
+	}
+
+	/**
+	 * The value the post-password form stores in wp-postpass_: a phpass hash, which post_password_required() accepts.
+	 *
+	 * @return string
+	 */
+	private function password_cookie_value(): string {
+		require_once ABSPATH . WPINC . '/class-phpass.php';
+		return ( new \PasswordHash( 8, true ) )->HashPassword( 'lab-secret' );
 	}
 
 	/**
