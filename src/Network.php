@@ -41,8 +41,12 @@ final class Network {
 		if ( is_wp_error( $clean ) ) {
 			return $clean;
 		}
+		$changed = self::get() !== $clean;
 		update_site_option( self::OPTION, $clean );
 		self::sync( $clean );
+		if ( $changed ) {
+			Settings::clear_page_caches();
+		}
 		return true;
 	}
 

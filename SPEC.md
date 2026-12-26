@@ -72,7 +72,7 @@ Figures from WordPress.org, 2026-12-25 (research).
 | Dry-run preview and CSV download before deleting | not doing | §6.3 |
 | Keep the Block Editor "Notes" working while other comments are off | v0.1 | F1, F6 |
 | Exclude the settings for chosen user roles | decide | — |
-| Clear page caches when settings are saved or comments are deleted | decide | — |
+| Clear page caches when settings are saved (deleting comments is not done in v0.1, §6.3) | v0.1 | — |
 | Configuration constants: keep the Discussion page; keep the comments template | later | — |
 | WPML compatibility | later | — |
 | Conditional rules by taxonomy term, page template or post age | not doing | §6.1 |
@@ -87,7 +87,7 @@ Figures from WordPress.org, 2026-12-25 (research).
 **Decide (one-line recommendation for Mike; the developer does not mark these v0.1):**
 - *Keep the Block Editor "Notes" working:* decided v0.1 (lead, 2026-12-25). Notes are comments on posts; turning comments off would silently break the editor's Notes, the same kind of surprise §6.5 forbids for product reviews. Keep the `note` type open under F1.
 - *Exclude the settings for chosen user roles:* recommend not doing (§6.1). It adds a second axis to the one switch.
-- *Clear page caches on save or delete:* recommend v0.1. Without it a cached page keeps showing the comment form after the switch. A cache flush on save, no outside request.
+- *Clear page caches on save or delete:* decided v0.1 (lead, 2026-12-25, issue #38). Without it a cached page keeps showing the comment form after the switch. Saving clears the page caches we can reach through their own PHP functions, with no outside request; deleting is not done in v0.1.
 
 ## 5. Search keywords
 
@@ -159,7 +159,7 @@ All free, v0.1:
    - [ ] With a theme that calls `comments_template()` directly, nothing prints (standard themes only in v0.1; §15.3).
 
 ## 9. Design
-- **Components** (CORE C2, C3, C4, C8, C12 and C13 excluded): `Scope` (which types are off, from settings and defaults), `Closer` (`comments_open`, `pings_open`, `comments_array`, `get_comments_number`, comments template and blocks), `PostTypes` (remove support, boxes and columns), `AdminScreens` (menus, widget, admin bar, direct-URL redirects), `Assets` (scripts and widget), `Feeds`, `RestRoutes`, `XmlRpc`, `Headers` (`X-Pingback`), `Network` (network setting and site override), `Settings`, `Admin\SettingsScreen`, `Diagnostics` (the F10 block and Site Health section), `Rest`, `Cli`.
+- **Components** (CORE C2, C3, C4, C8, C12 and C13 excluded): `Scope` (which types are off, from settings and defaults), `Closer` (`comments_open`, `pings_open`, `comments_array`, `get_comments_number`, comments template and blocks), `PostTypes` (remove support, boxes and columns), `AdminScreens` (menus, widget, admin bar, direct-URL redirects), `Assets` (scripts and widget), `Feeds`, `RestRoutes`, `XmlRpc`, `Headers` (`X-Pingback`), `Network` (network setting and site override), `Settings` (also clears page caches after a changed save; `Network` does the same for a changed network save), `Admin\SettingsScreen`, `Diagnostics` (the F10 block and Site Health section), `Rest`, `Cli`.
 - **Direct addresses:** when the Comments menu is removed, `edit-comments.php`, `comment.php` and `options-discussion.php` redirect to the dashboard for everyone.
 - **XML-RPC methods removed** (checked against core's `wp_xmlrpc_server` list, §15.2): `wp.newComment`, `wp.getComments`, `wp.getComment`, `wp.editComment`, `wp.deleteComment`, `wp.getCommentStatusList`, `wp.getCommentCount`, `pingback.ping`, `pingback.extensions.getPingbacks`.
 - **Order:** filters registered on `init` after post types exist; menus removed late on `admin_menu`.
