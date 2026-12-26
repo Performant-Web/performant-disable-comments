@@ -11,8 +11,9 @@ use WP_Error;
 use WP_REST_Request;
 
 /**
- * Removes /wp/v2/comments when no type keeps comments. When some do, comments on off posts are not listed,
- * not readable one by one, and can't be created. Editing and deleting stay (SPEC §6.7). Runtime only.
+ * Answers /wp/v2/comments with "no route" when no type keeps comments. When some do, comments on off posts are
+ * not listed, not readable one by one, and can't be created. Editing and deleting stay (SPEC §6.7). The block
+ * editor's `note` type is never touched, so Notes keep working (SPEC §4). Runtime only.
  */
 final class RestRoutes {
 
@@ -20,7 +21,7 @@ final class RestRoutes {
 	 * Add the hooks.
 	 */
 	public static function register(): void {
-		add_filter( 'rest_endpoints', array( self::class, 'remove_routes' ) );
+		add_filter( 'rest_request_before_callbacks', array( self::class, 'block_routes' ), 5, 3 );
 		add_filter( 'rest_comment_query', array( self::class, 'limit_query' ) );
 		add_filter( 'rest_request_before_callbacks', array( self::class, 'hide_single' ), 10, 3 );
 		add_filter( 'rest_pre_insert_comment', array( self::class, 'refuse_insert' ), 10, 2 );
@@ -30,24 +31,43 @@ final class RestRoutes {
 	 * Remove the hooks.
 	 */
 	public static function unregister(): void {
-		remove_filter( 'rest_endpoints', array( self::class, 'remove_routes' ) );
+		remove_filter( 'rest_request_before_callbacks', array( self::class, 'block_routes' ), 5 );
 		remove_filter( 'rest_comment_query', array( self::class, 'limit_query' ) );
 		remove_filter( 'rest_request_before_callbacks', array( self::class, 'hide_single' ), 10 );
 		remove_filter( 'rest_pre_insert_comment', array( self::class, 'refuse_insert' ), 10 );
 	}
 
 	/**
-	 * Drop the comments routes when no type keeps comments.
+	 * Answer "no route" for the comments routes when no type keeps comments, except for notes.
 	 *
-	 * @param array<string, mixed> $endpoints Registered routes.
-	 * @return array<string, mixed>
+	 * @param mixed           $response Response so far.
+	 * @param array<mixed>    $handler  Matched handler.
+	 * @param WP_REST_Request $request  The request.
+	 * @return mixed
 	 */
-	public static function remove_routes( $endpoints ) {
-		if ( ! Scope::none_kept() ) {
-			return $endpoints;
+	public static function block_routes( $response, $handler, $request ) {
+		unset( $handler );
+		if ( ! Scope::none_kept() || ! preg_match( '#^/wp/v2/comments(/\d+)?$#', $request->get_route() ) ) {
+			return $response;
 		}
-		unset( $endpoints['/wp/v2/comments'], $endpoints['/wp/v2/comments/(?P<id>[\d]+)'] );
-		return $endpoints;
+		if ( self::is_note_request( $request ) ) {
+			return $response;
+		}
+		return new WP_Error( 'rest_no_route', __( 'No route was found matching the URL and request method.', 'performant-disable-comments' ), array( 'status' => 404 ) );
+	}
+
+	/**
+	 * Whether the request is about the block editor's notes: a list or create with type=note, or one note.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @return bool
+	 */
+	private static function is_note_request( $request ): bool {
+		if ( preg_match( '#^/wp/v2/comments/(\d+)$#', $request->get_route(), $m ) ) {
+			$comment = get_comment( (int) $m[1] );
+			return $comment && 'note' === $comment->comment_type;
+		}
+		return 'note' === $request->get_param( 'type' );
 	}
 
 	/**
@@ -57,7 +77,7 @@ final class RestRoutes {
 	 * @return array<string, mixed>
 	 */
 	public static function limit_query( $args ) {
-		if ( ! Scope::any_off() ) {
+		if ( ! Scope::any_off() || 'note' === ( $args['type'] ?? '' ) ) {
 			return $args;
 		}
 		$kept = Scope::kept_types();
@@ -86,7 +106,7 @@ final class RestRoutes {
 			return $response;
 		}
 		$comment = get_comment( (int) $m[1] );
-		if ( $comment && Scope::is_post_off( (int) $comment->comment_post_ID ) ) {
+		if ( $comment && 'note' !== $comment->comment_type && Scope::is_post_off( (int) $comment->comment_post_ID ) ) {
 			return new WP_Error( 'rest_comment_invalid_id', __( 'Invalid comment ID.', 'performant-disable-comments' ), array( 'status' => 404 ) );
 		}
 		return $response;
@@ -100,8 +120,7 @@ final class RestRoutes {
 	 * @return array<string, mixed>|WP_Error
 	 */
 	public static function refuse_insert( $prepared, $request ) {
-		unset( $request );
-		if ( is_array( $prepared ) && ! empty( $prepared['comment_post_ID'] ) && Scope::is_post_off( (int) $prepared['comment_post_ID'] ) ) {
+		if ( is_array( $prepared ) && 'note' !== ( $prepared['comment_type'] ?? $request->get_param( 'type' ) ) && ! empty( $prepared['comment_post_ID'] ) && Scope::is_post_off( (int) $prepared['comment_post_ID'] ) ) {
 			return new WP_Error( 'rest_comment_closed', __( 'Sorry, comments are closed for this item.', 'performant-disable-comments' ), array( 'status' => 403 ) );
 		}
 		return $prepared;
