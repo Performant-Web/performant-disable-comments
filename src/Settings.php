@@ -152,8 +152,32 @@ final class Settings {
 				$new['network'] = $stored['network'];
 			}
 			update_option( self::OPTION, $new, true );
+			self::clear_page_caches();
 		}
 		return true;
+	}
+
+	/**
+	 * Clear the page caches we can reach, so a cached page stops showing the comment form. Each call
+	 * runs only when that plugin is active; nothing is sent off the site (SPEC §4, §7).
+	 *
+	 * @return void
+	 */
+	public static function clear_page_caches(): void {
+		if ( function_exists( 'wp_cache_clear_cache' ) ) {
+			wp_cache_clear_cache(); // WP Super Cache.
+		}
+		if ( function_exists( 'w3tc_flush_all' ) ) {
+			w3tc_flush_all(); // W3 Total Cache.
+		}
+		if ( function_exists( 'rocket_clean_domain' ) ) {
+			rocket_clean_domain(); // WP Rocket.
+		}
+		if ( function_exists( 'wpfc_clear_all_cache' ) ) {
+			wpfc_clear_all_cache( true ); // WP Fastest Cache.
+		}
+		// LiteSpeed's documented purge action; the name is theirs, not ours, and nothing listens when it is off.
+		do_action( 'litespeed_purge_all' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- third-party documented action.
 	}
 
 	/**
