@@ -70,7 +70,7 @@ Figures from WordPress.org, 2026-12-25 (research).
 | WP-CLI commands to set and check comment settings | v0.1 | F9 |
 | Delete existing comments, by type, including WooCommerce reviews | not doing in v0.1 (never deletes) | §6.3 |
 | Dry-run preview and CSV download before deleting | not doing | §6.3 |
-| Keep the Block Editor "Notes" working while other comments are off | decide | — |
+| Keep the Block Editor "Notes" working while other comments are off | v0.1 | F1, F6 |
 | Exclude the settings for chosen user roles | decide | — |
 | Clear page caches when settings are saved or comments are deleted | decide | — |
 | Configuration constants: keep the Discussion page; keep the comments template | later | — |
@@ -85,7 +85,7 @@ Figures from WordPress.org, 2026-12-25 (research).
 | Usage analytics and a site-scan service, both opt-in | not doing | §6.4 |
 
 **Decide (one-line recommendation for Mike; the developer does not mark these v0.1):**
-- *Keep the Block Editor "Notes" working:* recommend v0.1. Notes are comments on posts; turning comments off would silently break the editor's Notes, the same kind of surprise §6.5 forbids for product reviews. Keep the `note` type open under F1.
+- *Keep the Block Editor "Notes" working:* decided v0.1 (lead, 2026-12-25). Notes are comments on posts; turning comments off would silently break the editor's Notes, the same kind of surprise §6.5 forbids for product reviews. Keep the `note` type open under F1.
 - *Exclude the settings for chosen user roles:* recommend not doing (§6.1). It adds a second axis to the one switch.
 - *Clear page caches on save or delete:* recommend v0.1. Without it a cached page keeps showing the comment form after the switch. A cache flush on save, no outside request.
 
@@ -114,12 +114,12 @@ All free, v0.1:
 
 | Capability | In v0.1 |
 | --- | --- |
-| F1 One switch and scope: comments and pingbacks off for all post types, or for the chosen ones; `product` left on by default | yes |
+| F1 One switch and scope: comments and pingbacks off for all post types, or for the chosen ones; `product` left on by default; the block editor's `note` comment type is never closed or hidden | yes |
 | F2 Close at read time: `comments_open` and `pings_open` return false; stored comments are hidden from themes and widgets; `X-Pingback` header removed | yes |
 | F3 Existing posts: posts whose `comment_status` is `open` read as closed, with no rows rewritten; the screen shows how many stored comments are kept | yes |
 | F4 Admin: when no post type keeps comments, remove the Comments menu, the Discussion settings page, the dashboard "Recent Comments" widget, the admin-bar comments item and the comments column and boxes; for a type that is off, remove its Comments and Discussion boxes and column | yes |
 | F5 Front end: remove the `comment-reply` script, the comments template output, the recent-comments widget and the comment and per-post comment feed links; comment feed addresses answer 404 | yes |
-| F6 REST: remove the `/wp/v2/comments` routes when no type keeps comments; when some do, comments of types that are off are not returned and can't be created | yes |
+| F6 REST: answer the `/wp/v2/comments` routes with 404 when no type keeps comments; when some do, comments of types that are off are not returned and can't be created. Requests for the `note` type (block editor Notes) are left to core, so they still need edit rights | yes |
 | F7 XML-RPC: remove the comment and pingback methods (list in §9) | yes |
 | F8 Multisite: a network setting and a per-site override | yes |
 | F9 WP-CLI: `status`, `set --scope=all|<types>` | yes |

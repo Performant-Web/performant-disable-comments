@@ -26,6 +26,7 @@ Open Settings → Disable Comments, copy the Copy diagnostics block at the botto
 * New: Settings → Disable Comments.
 * New: a network setting on multisite, with a per-site override.
 * New: Copy diagnostics, a plain-text block on the settings screen and in Site Health → Info.
+* New: block editor Notes keep working while comments are off.
 * New: WP-CLI: `wp performant-disable-comments status` and `set --scope=all|<types>`.
 * Uninstall deletes the plugin's settings (on every site of a network), unless "keep data" is ticked. No comment is ever touched.
 * For each post type that is off, removes the Discussion and Comments boxes and the comments column.
