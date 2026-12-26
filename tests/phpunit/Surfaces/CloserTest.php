@@ -183,6 +183,83 @@ class CloserTest extends WP_UnitTestCase {
 		$GLOBALS['wp_rest_server'] = null;  // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 	}
 
+	/**
+	 * SPEC §12 edge case: custom comment types (pingback, review) are hidden like plain comments, and nothing is written.
+	 */
+	public function test_custom_comment_types_are_hidden_and_writes_nothing() {
+		$fx     = CommentsFixture::post_with_comments();
+		$before = Checksum::take();
+
+		$res = FrontRequest::get( get_permalink( $fx['post_id'] ) );
+
+		$this->assertStringNotContainsString( 'Lab pingback comment.', $res['html'] );
+		$this->assertStringNotContainsString( 'Lab review comment.', $res['html'] );
+		$this->assertSame( 0, (int) get_comments_number( $fx['post_id'] ) );
+		// Closer filters the front end only, so the stored rows must still be there.
+		$this->assertCount( 1, get_comments( array( 'post_id' => $fx['post_id'], 'type' => 'pingback', 'status' => 'approve' ) ) );
+		$this->assertCount( 1, get_comments( array( 'post_id' => $fx['post_id'], 'type' => 'review', 'status' => 'approve' ) ) );
+		$this->assertSame( $before, Checksum::take() );
+	}
+
+	/**
+	 * Control: without Closer the custom-type comments show, so the negative test above can fail.
+	 */
+	public function test_custom_comment_types_show_without_closer() {
+		$fx = CommentsFixture::post_with_comments();
+		Closer::unregister();
+
+		$res = FrontRequest::get( get_permalink( $fx['post_id'] ) );
+
+		$this->assertStringContainsString( 'Lab pingback comment.', $res['html'] );
+		$this->assertStringContainsString( 'Lab review comment.', $res['html'] );
+	}
+
+	/**
+	 * SPEC §12 edge case: a password-protected post is closed, signed out and with its password cookie set.
+	 */
+	public function test_password_protected_post_is_closed_signed_out() {
+		$fx     = CommentsFixture::post_with_comments( 'post', 3, array( 'post_password' => 'lab-secret' ) );
+		$before = Checksum::take();
+
+		$res = FrontRequest::get( get_permalink( $fx['post_id'] ) );
+
+		$this->assert_password_post_closed( $fx['post_id'], $res['html'] );
+		$this->assertSame( $before, Checksum::take() );
+	}
+
+	/**
+	 * Same post with the password cookie the post-password form sets: still closed, no comments, no form.
+	 */
+	public function test_password_protected_post_is_closed_with_password_cookie() {
+		$fx     = CommentsFixture::post_with_comments( 'post', 3, array( 'post_password' => 'lab-secret' ) );
+		$before = Checksum::take();
+
+		$cookie             = 'wp-postpass_' . COOKIEHASH;
+		$_COOKIE[ $cookie ] = wp_hash_password( 'lab-secret' ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+
+		$res = FrontRequest::get( get_permalink( $fx['post_id'] ) );
+		unset( $_COOKIE[ $cookie ] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+
+		$this->assert_password_post_closed( $fx['post_id'], $res['html'] );
+		$this->assertSame( $before, Checksum::take() );
+	}
+
+	/**
+	 * Shared checks for a password-protected post: closed, no comment text, no form, stored fields unchanged.
+	 *
+	 * @param int    $post_id Post ID.
+	 * @param string $html    Front-end HTML.
+	 */
+	private function assert_password_post_closed( int $post_id, string $html ): void {
+		$this->assertFalse( comments_open( $post_id ) );
+		$this->assertFalse( pings_open( $post_id ) );
+		$this->assertStringNotContainsString( 'Lab comment comment.', $html );
+		$this->assertStringNotContainsString( 'id="commentform"', $html );
+		$post = get_post( $post_id );
+		$this->assertSame( 'lab-secret', $post->post_password );
+		$this->assertSame( 'open', $post->comment_status );
+	}
+
 	public function test_page_only_scope_leaves_posts_open() {
 		Settings::save( array( 'scope' => array( 'page' ) ) );
 		$post = CommentsFixture::post_with_comments( 'post' );
