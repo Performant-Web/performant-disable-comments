@@ -36,15 +36,25 @@ class CloserTest extends WP_UnitTestCase {
 		$this->assertSame( 'open', get_post( $fx['post_id'] )->comment_status );
 	}
 
-	public function test_front_end_hides_comments_and_form_and_writes_nothing() {
+	public function test_front_end_hides_stored_comments_and_writes_nothing() {
 		$fx     = CommentsFixture::post_with_comments();
 		$before = Checksum::take();
 
 		$res = FrontRequest::get( get_permalink( $fx['post_id'] ) );
 
 		$this->assertStringNotContainsString( 'Lab comment comment.', $res['html'] );
-		$this->assertStringNotContainsString( 'id="commentform"', $res['html'] );
 		$this->assertSame( $before, Checksum::take() );
+	}
+
+	/**
+	 * Own test so the form assertion can fail on its own, not behind the comment-text assertion.
+	 */
+	public function test_front_end_hides_comment_form() {
+		$fx = CommentsFixture::post_with_comments();
+
+		$res = FrontRequest::get( get_permalink( $fx['post_id'] ) );
+
+		$this->assertStringNotContainsString( 'id="commentform"', $res['html'] );
 	}
 
 	/**
