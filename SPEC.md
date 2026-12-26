@@ -148,7 +148,7 @@ All free, v0.1:
    - [ ] Given WooCommerce active and the defaults, then a product accepts and shows reviews, the Comments menu stays (product reviews are moderated there), and the screen says "Product reviews are left on."
    - [ ] Given `product` is added to the off list, then reviews are closed and hidden, rows kept.
 6. **Existing comments**
-   - [ ] The screen shows the count of stored comments (`wp_count_comments`, one call, admin only) with the words "kept, not deleted".
+   - [ ] The screen shows the count of stored comments (approved plus pending, the sum of `approved` and `moderated` from `wp_count_comments()`; spam and trash are not counted), counted with one `get_comments` count query, admin only, with the words "kept, not deleted".
 7. **Multisite**
    - [ ] Given the plugin is network-activated and the network setting is "All post types", then every site follows it until its own administrator picks "Use this site's setting".
    - [ ] Given a site has its own setting, then a later network change does not alter that site, and the site's screen says so.

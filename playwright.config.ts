@@ -42,6 +42,9 @@ export default defineConfig( {
 	// Screenshot baselines are made in the dev image and compared only there. The
 	// factory's wp-stack has another browser and other fonts, so they can never match.
 	ignoreSnapshots: !! process.env.WP_STACK_DIR,
+	// Keep every baseline in tests/e2e/<spec>-snapshots/, even for specs in a subfolder
+	// (tests/e2e/org/): visual-baselines.yml takes only that path.
+	snapshotPathTemplate: '{snapshotDir}/{testFileName}-snapshots/{arg}{-projectName}{-snapshotSuffix}{ext}',
 	use: {
 		baseURL,
 		headless: true,
