@@ -58,11 +58,17 @@ class CacheFlushTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A changed network save clears caches; an unchanged one does not. Multisite only.
+	 * Purges recorded with the blog id they ran on.
 	 *
-	 * @group ms-required
+	 * @var int[]
 	 */
-	public function test_changed_network_save_clears_page_caches_once() {
+	private array $blogs = array();
+
+	public function record_blog() {
+		$this->blogs[] = get_current_blog_id();
+	}
+
+	private function network_setup(): array {
 		if ( ! is_multisite() ) {
 			$this->markTestSkipped( 'Multisite only; runs in the multisite pass.' );
 		}
@@ -70,16 +76,83 @@ class CacheFlushTest extends WP_UnitTestCase {
 		delete_site_option( Network::OPTION );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		grant_super_admin( get_current_user_id() );
+		$sites = array( self::factory()->blog->create(), self::factory()->blog->create(), self::factory()->blog->create() );
+		add_action( 'litespeed_purge_all', array( $this, 'record_blog' ) );
+		return $sites;
+	}
 
-		$value = array(
+	private static function network_value(): array {
+		return array(
 			'scope'   => array( 'page' ),
 			'left_on' => array(),
 		);
-		$this->assertTrue( Network::save( $value ) );
-		$this->assertSame( 1, $this->purges );
+	}
 
-		$this->purges = 0;
-		$this->assertTrue( Network::save( $value ) );
-		$this->assertSame( 0, $this->purges );
+	/**
+	 * Each following site is purged once in its own context; an own site is not.
+	 *
+	 * @group ms-required
+	 */
+	public function test_changed_network_save_clears_each_following_site_once() {
+		$sites = $this->network_setup();
+		switch_to_blog( $sites[0] );
+		update_option( Settings::OPTION, array_merge( Settings::defaults(), array( 'own' => true ) ) );
+		restore_current_blog();
+		$this->blogs = array();
+
+		$this->assertTrue( Network::save( self::network_value() ) );
+		$seen = array_count_values( $this->blogs );
+		$this->assertArrayNotHasKey( $sites[0], $seen );
+		$this->assertSame( 1, $seen[ $sites[1] ] ?? 0 );
+		$this->assertSame( 1, $seen[ $sites[2] ] ?? 0 );
+
+		$this->blogs = array();
+		$this->assertTrue( Network::save( self::network_value() ) );
+		$this->assertSame( array(), $this->blogs );
+	}
+
+	/**
+	 * Clearing the network setting purges each following site once.
+	 *
+	 * @group ms-required
+	 */
+	public function test_network_clear_clears_each_following_site_once() {
+		$sites = $this->network_setup();
+		Network::save( self::network_value() );
+		$this->blogs = array();
+
+		$this->assertTrue( Network::clear() );
+		$seen = array_count_values( $this->blogs );
+		$this->assertSame( 1, $seen[ $sites[1] ] ?? 0 );
+		$this->assertSame( 1, $seen[ $sites[2] ] ?? 0 );
+
+		$this->blogs = array();
+		Network::clear();
+		$this->assertSame( array(), $this->blogs );
+	}
+
+	/**
+	 * Returning to the network setting purges after the copy is stored.
+	 *
+	 * @group ms-required
+	 */
+	public function test_use_own_false_clears_after_network_copy_is_stored() {
+		$sites = $this->network_setup();
+		switch_to_blog( $sites[0] );
+		update_option( Settings::OPTION, array_merge( Settings::defaults(), array( 'own' => true ) ) );
+		Network::save( self::network_value() );
+		$copies = array();
+		$probe  = function () use ( &$copies ) {
+			$stored   = get_option( Settings::OPTION );
+			$copies[] = $stored['network'] ?? null;
+		};
+		add_action( 'litespeed_purge_all', $probe );
+
+		$this->assertTrue( Network::use_own( false ) );
+		remove_action( 'litespeed_purge_all', $probe );
+		restore_current_blog();
+
+		$this->assertNotEmpty( $copies );
+		$this->assertSame( self::network_value(), end( $copies ) );
 	}
 }
