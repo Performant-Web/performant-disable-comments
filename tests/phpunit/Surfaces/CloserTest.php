@@ -15,6 +15,7 @@ use Performant\DisableComments\Settings;
 use Performant\DisableComments\Tests\Lab\Checksum;
 use Performant\DisableComments\Tests\Lab\CommentsFixture;
 use Performant\DisableComments\Tests\Lab\FrontRequest;
+use WP_REST_Request;
 use WP_UnitTestCase;
 
 /**
@@ -158,6 +159,28 @@ class CloserTest extends WP_UnitTestCase {
 	public function block_provider(): array {
 		$names = array( 'core/comments', 'core/post-comments-form', 'core/comments-title', 'core/comment-template', 'core/comments-pagination', 'core/post-comments-count', 'core/post-comments-link', 'core/post-comments' );
 		return array_combine( $names, array_map( static fn( $n ) => array( $n ), $names ) );
+	}
+
+	/**
+	 * SPEC F1: a note is never closed or hidden. An editor's REST note on a closed post is still created and listed.
+	 */
+	public function test_editor_note_on_closed_post_is_created_and_listed() {
+		Settings::save( array( 'scope' => 'all', 'left_on' => array() ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$post_id = self::factory()->post->create();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$GLOBALS['wp_rest_server'] = null;  // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+
+		$request = new WP_REST_Request( 'POST', '/wp/v2/comments' );
+		$request->set_body_params( array( 'post' => $post_id, 'type' => 'note', 'content' => 'A note' ) );
+		$res = rest_do_request( $request );
+		$this->assertSame( 201, $res->get_status() );
+		$id = $res->get_data()['id'];
+
+		$this->assertFalse( comments_open( $post_id ) );
+		$ids = wp_list_pluck( get_comments( array( 'post_id' => $post_id, 'type' => 'note' ) ), 'comment_ID' );
+		$this->assertContains( (string) $id, array_map( 'strval', $ids ) );
+
+		$GLOBALS['wp_rest_server'] = null;  // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 	}
 
 	public function test_page_only_scope_leaves_posts_open() {

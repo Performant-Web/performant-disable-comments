@@ -142,17 +142,70 @@ class RestRoutesTest extends WP_UnitTestCase {
 	public function test_signed_out_cannot_list_notes() {
 		Settings::save( array( 'scope' => 'all', 'left_on' => array() ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 		$post_id = self::factory()->post->create();
-		wp_insert_comment(
+		$note_id = wp_insert_comment(
 			array(
-				'comment_post_ID' => $post_id,
-				'comment_type'    => 'note',
-				'comment_content' => 'Secret',
+				'comment_post_ID'  => $post_id,
+				'comment_type'     => 'note',
+				'comment_content'  => 'Secret',
+				'comment_approved' => '1',
 			)
 		);
 		wp_set_current_user( 0 );
 		$list = new WP_REST_Request( 'GET', '/wp/v2/comments' );
 		$list->set_query_params( array( 'type' => 'note' ) );
-		$this->assertGreaterThanOrEqual( 401, rest_do_request( $list )->get_status() );
+		$res = rest_do_request( $list );
+
+		$this->assertContains( $res->get_status(), array( 401, 403 ) );
+		$body = (string) wp_json_encode( $res->get_data() );
+		$this->assertStringNotContainsString( 'Secret', $body );
+		$this->assertStringNotContainsString( '"id":' . $note_id, $body );
+	}
+
+	public function test_some_types_on_note_on_off_page_is_read_and_listed_but_ordinary_comment_is_not() {
+		Settings::save( array( 'scope' => array( 'page' ) ) );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$page    = CommentsFixture::post_with_comments( 'page', 1 );
+		$note_id = wp_insert_comment(
+			array(
+				'comment_post_ID'  => $page['post_id'],
+				'comment_type'     => 'note',
+				'comment_content'  => 'A note',
+				'comment_approved' => '1',
+			)
+		);
+
+		$this->assertSame( 200, $this->request( 'GET', '/wp/v2/comments/' . $note_id )->get_status() );
+
+		$list = new WP_REST_Request( 'GET', '/wp/v2/comments' );
+		$list->set_query_params(
+			array(
+				'post' => $page['post_id'],
+				'type' => 'note',
+			)
+		);
+		$res = rest_do_request( $list );
+		$this->assertSame( 200, $res->get_status() );
+		$this->assertContains( $note_id, wp_list_pluck( $res->get_data(), 'id' ) );
+
+		// Control: an ordinary comment on the same off page stays hidden on its single route.
+		$res = $this->request( 'GET', '/wp/v2/comments/' . $page['comment_ids'][0] );
+		$this->assertSame( 404, $res->get_status() );
+		$this->assertSame( 'rest_comment_invalid_id', $res->as_error()->get_error_code() );
+	}
+
+	public function test_none_kept_ordinary_comment_single_route_is_no_route() {
+		Settings::save(
+			array(
+				'scope'   => 'all',
+				'left_on' => array(),
+			)
+		);
+		$fx = CommentsFixture::post_with_comments( 'post', 1 );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$res = $this->request( 'GET', '/wp/v2/comments/' . $fx['comment_ids'][0] );
+		$this->assertSame( 404, $res->get_status() );
+		$this->assertSame( 'rest_no_route', $res->as_error()->get_error_code() );
 	}
 
 	public function test_notes_are_created_on_an_off_post_when_some_types_stay_on() {
