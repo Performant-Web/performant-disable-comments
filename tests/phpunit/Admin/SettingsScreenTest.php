@@ -71,6 +71,22 @@ class SettingsScreenTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '3 comments are stored. They are kept, not deleted.', $this->render() );
 	}
 
+	public function test_the_count_is_approved_plus_pending_without_spam_or_trash(): void {
+		$post_id = self::factory()->post->create();
+		foreach ( array( '1', '1', '0', 'spam', 'trash' ) as $approved ) {
+			self::factory()->comment->create(
+				array(
+					'comment_post_ID'  => $post_id,
+					'comment_approved' => $approved,
+				)
+			);
+		}
+		$counts = wp_count_comments();
+
+		$this->assertSame( 3, $counts->approved + $counts->moderated );
+		$this->assertStringContainsString( '3 comments are stored. They are kept, not deleted.', $this->render() );
+	}
+
 	public function test_it_says_product_reviews_are_left_on_by_default(): void {
 		$html = $this->render();
 		$this->assertStringContainsString( 'Product reviews are left on.', $html );
