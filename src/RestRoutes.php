@@ -99,6 +99,10 @@ final class RestRoutes {
 	 */
 	public static function hide_single( $response, $handler, $request ) {
 		unset( $handler );
+		// An earlier filter (block_routes) already answered; keep its answer rather than overwrite it.
+		if ( ! empty( $response ) ) {
+			return $response;
+		}
 		if ( ! in_array( $request->get_method(), array( 'GET', 'HEAD' ), true ) ) {
 			return $response;
 		}
