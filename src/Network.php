@@ -41,12 +41,8 @@ final class Network {
 		if ( is_wp_error( $clean ) ) {
 			return $clean;
 		}
-		$changed = self::get() !== $clean;
 		update_site_option( self::OPTION, $clean );
 		self::sync( $clean );
-		if ( $changed ) {
-			Settings::clear_page_caches();
-		}
 		return true;
 	}
 
@@ -79,7 +75,9 @@ final class Network {
 			return $saved;
 		}
 		if ( ! $own ) {
-			self::write_copy( self::get() );
+			if ( self::write_copy( self::get() ) ) {
+				Settings::clear_page_caches();
+			}
 		}
 		return true;
 	}
@@ -140,7 +138,9 @@ final class Network {
 			);
 			foreach ( $ids as $id ) {
 				switch_to_blog( (int) $id );
-				self::write_copy( $value );
+				if ( self::write_copy( $value ) ) {
+					Settings::clear_page_caches();
+				}
 				restore_current_blog();
 			}
 			$offset += 100;
@@ -152,18 +152,24 @@ final class Network {
 	 * On the current site: set or remove the `network` copy, unless the site uses its own.
 	 *
 	 * @param array<string,mixed>|null $value The network value, or null to remove.
+	 * @return bool True when the stored option changed.
 	 */
-	private static function write_copy( ?array $value ): void {
+	private static function write_copy( ?array $value ): bool {
 		$stored = get_option( Settings::OPTION, false );
 		$stored = is_array( $stored ) ? $stored : Settings::defaults();
 		if ( ! empty( $stored['own'] ) ) {
-			return;
+			return false;
 		}
+		$before = $stored;
 		if ( null === $value ) {
 			unset( $stored['network'] );
 		} else {
 			$stored['network'] = $value;
 		}
+		if ( $before === $stored ) {
+			return false;
+		}
 		update_option( Settings::OPTION, $stored, true );
+		return true;
 	}
 }
