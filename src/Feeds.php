@@ -75,13 +75,14 @@ final class Feeds {
 		if ( ! is_comment_feed() ) {
 			return;
 		}
-		$off = is_singular() ? self::viewing_off_post() : Scope::none_kept();
-		if ( ! $off ) {
+		if ( ! self::off_comment_feed() ) {
 			return;
 		}
 		$wp_query->set_404();
 		status_header( 404 );
 		nocache_headers();
+		// Core would guess a post for this 404 and redirect to its comment feed, which is off too.
+		add_filter( 'do_redirect_guess_404_permalink', '__return_false' );
 	}
 
 	/**
@@ -107,6 +108,23 @@ final class Feeds {
 		}
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Each value went through prepare().
 		return $where . " AND {$wpdb->posts}.post_type IN ( " . implode( ', ', $quoted ) . ' )';
+	}
+
+	/**
+	 * Whether the requested comment feed is off. A single-post feed that found no post (with date-based
+	 * permalinks, /<slug>/feed/ is read as a page that does not exist) has nothing of its own to keep, so it is
+	 * off whenever comments are off for anything; otherwise core would answer it with an empty feed and 200.
+	 *
+	 * @return bool
+	 */
+	private static function off_comment_feed(): bool {
+		if ( ! is_singular() ) {
+			return Scope::none_kept();
+		}
+		if ( ! get_queried_object() instanceof \WP_Post ) {
+			return Scope::any_off();
+		}
+		return self::viewing_off_post();
 	}
 
 	/**

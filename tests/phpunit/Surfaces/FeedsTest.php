@@ -87,6 +87,21 @@ class FeedsTest extends WP_UnitTestCase {
 		$this->assertSame( 200, FrontRequest::get( home_url( "/{$control_slug}/feed/" ) )['status'] );
 	}
 
+	/**
+	 * With date-based permalinks, /<slug>/feed/ is core's page rule: it finds no post, and core answers an empty
+	 * comment feed with 200 (#35). With comments off, that address answers 404 too; with nothing off, core's answer stays.
+	 */
+	public function test_post_slug_feed_that_matches_no_post_is_404_when_comments_are_off() {
+		$this->set_permalink_structure( '/%year%/%monthnum%/%day%/%postname%/' );
+		$fixture = CommentsFixture::post_with_comments();
+		$slug    = get_post_field( 'post_name', $fixture['post_id'] );
+
+		$this->assertSame( 404, FrontRequest::get( home_url( "/{$slug}/feed/" ) )['status'] );
+
+		Settings::save( array( 'scope' => array() ) );
+		$this->assertSame( 200, FrontRequest::get( home_url( "/{$slug}/feed/" ) )['status'] );
+	}
+
 	public function test_comment_feed_link_is_removed_for_an_off_post_only() {
 		$this->set_permalink_structure( '/%postname%/' );
 		add_theme_support( 'automatic-feed-links' );
