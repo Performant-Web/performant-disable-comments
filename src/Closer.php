@@ -84,13 +84,17 @@ final class Closer {
 	}
 
 	/**
-	 * The empty template for an off post.
+	 * The empty template for an off post, or the theme's own when PERFDC_KEEP_COMMENTS_TEMPLATE is true (F12).
+	 * Comments stay hidden and closed either way: the other filters still apply.
 	 *
 	 * @param string $template Theme template path.
 	 * @return string
 	 */
 	public static function empty_template( $template ) {
-		return self::off( 0 ) ? PERFDC_DIR . '/templates/no-comments.php' : $template;
+		if ( ! self::off( 0 ) || Constants::keep_comments_template() ) {
+			return $template;
+		}
+		return PERFDC_DIR . '/templates/no-comments.php';
 	}
 
 	/**
