@@ -319,8 +319,9 @@ check_budget() {
 "'set -e
 		w() { wp_in_stack "$@"; }
 		net=""; [ "$(w eval "echo is_multisite() ? 1 : 0;")" = 1 ] && net=--network
+		url=""
 		queries() {
-			rows=$(w profile stage --exec='"'"'define( "DISABLE_WP_CRON", true );'"'"' --fields=stage,query_count --format=csv)
+			rows=$(w profile stage ${url:+--url="$url"} --exec='"'"'define( "DISABLE_WP_CRON", true );'"'"' --fields=stage,query_count --format=csv)
 			echo "$rows" >&2
 			echo "$rows" | awk -F, "NR > 1 { s += \$2 } END { print s + 0 }"
 		}
@@ -328,26 +329,55 @@ check_budget() {
 		hooks() { w profile hook --all --spotlight --fields=callback,location,query_count --format=csv >&2; }
 		as=action_scheduler_migration_status
 		had=0; start=$(w option get $as 2>/dev/null) && had=1
+		W=/var/www/html/wp-content
+		theme=$(w option get stylesheet); post=""
 		restore() {
+			rm -f $W/mu-plugins/keep-discussion-constant.php $W/mu-plugins/keep-template-constant.php
+			w theme activate "$theme" --quiet 2>/dev/null || true
+			[ -z "$post" ] || w post delete "$post" --force --quiet 2>/dev/null || true
+			rm -rf $W/themes/perfdc-classic
 			w plugin activate performant-disable-comments $net --quiet
 			if [ "$had" = 1 ]; then w option update $as "$start" --quiet; else w option delete $as --quiet >/dev/null 2>&1 || true; fi
 		}
 		trap restore EXIT
 		settle() { w option update $as complete --quiet; w cron event run --due-now --quiet >/dev/null 2>&1 || true; queries >/dev/null; }
-		settle
-		on=$(lower)
-		hooks
-		w plugin deactivate performant-disable-comments $net --skip-plugins=action-scheduler --quiet
-		settle
-		off=$(lower)
-		hooks
-		echo "front-end queries: active $on, inactive $off"
-		[ "$on" -le "$off" ]'
-	line="$(grep -m1 '^front-end queries:' "$LOGS/budget.log" || tail -n1 "$LOGS/budget.log")"
+		# One active-versus-inactive comparison; $1 is the log label.
+		compare() {
+			w plugin activate performant-disable-comments $net --quiet
+			settle
+			on=$(lower)
+			hooks
+			w plugin deactivate performant-disable-comments $net --skip-plugins=action-scheduler --quiet
+			settle
+			off=$(lower)
+			hooks
+			line="front-end queries$1: active $on, inactive $off"
+			echo "$line"
+			if [ "$on" -gt "$off" ]; then [ -n "$bad" ] || bad="$line"; fi
+		}
+		bad=""
+		compare ""
+		for k in DISCUSSION_PAGE COMMENTS_TEMPLATE; do
+			if [ "$k" = DISCUSSION_PAGE ]; then f=keep-discussion-constant.php; else
+				f=keep-template-constant.php
+				cp -r tests/fixtures/perfdc-classic $W/themes/ && chown -R www-data:www-data $W/themes/perfdc-classic
+				w theme activate perfdc-classic --quiet
+				post=$(w post create --post_status=publish --post_title="Budget post" --porcelain)
+				w comment create --comment_post_ID="$post" --comment_content="Budget comment" --comment_approved=1 --porcelain >/dev/null
+				url=$(w post url "$post")
+			fi
+			cp tests/fixtures/$f $W/mu-plugins/ 2>/dev/null || { mkdir -p $W/mu-plugins; cp tests/fixtures/$f $W/mu-plugins/; }
+			chown www-data:www-data $W/mu-plugins/$f
+			compare " (PERFDC_KEEP_$k)"
+			rm -f $W/mu-plugins/$f
+		done
+		[ -z "$bad" ] || { echo "failed: $bad"; exit 1; }'
 	if [ "$STATUS" = 0 ]; then
-		report PASS Budget "+0 queries on a front-end load (${line#front-end queries: })" "$SECS"
+		line="$(grep '^front-end queries' "$LOGS/budget.log" | sed 's/^front-end queries *//; s/^: //' | paste -sd';' - || true)"
+		report PASS Budget "+0 queries on a front-end load, with each constant set (${line})" "$SECS"
 	else
-		report FAIL Budget "SPEC §10, front-end +0 queries: ${line}" "$SECS"
+		line="$(grep -m1 '^failed: ' "$LOGS/budget.log" || tail -n1 "$LOGS/budget.log")"
+		report FAIL Budget "SPEC §10, front-end +0 queries: ${line#failed: }" "$SECS"
 	fi
 }
 
