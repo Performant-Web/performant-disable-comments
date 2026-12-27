@@ -42,6 +42,34 @@ final class Cli {
 	}
 
 	/**
+	 * The two wp-config constants, one line each, in the same words Copy diagnostics uses. Read-only: no flag sets them.
+	 *
+	 * @return string[]
+	 */
+	public static function constant_lines(): array {
+		return array(
+			sprintf( '%s: %s', Constants::DISCUSSION_PAGE, self::constant_state( Constants::DISCUSSION_PAGE ) ),
+			sprintf( '%s: %s', Constants::COMMENTS_TEMPLATE, self::constant_state( Constants::COMMENTS_TEMPLATE ) ),
+		);
+	}
+
+	/**
+	 * One constant as text: never its value, only its type when ignored.
+	 *
+	 * @param string $name Constant name.
+	 */
+	private static function constant_state( string $name ): string {
+		$state = Constants::state( $name );
+		if ( 'on' === $state ) {
+			return 'true (used)';
+		}
+		if ( 'ignored' === $state ) {
+			return sprintf( 'ignored (%s value, not boolean true)', Constants::value_type( $name ) );
+		}
+		return 'not defined';
+	}
+
+	/**
 	 * Set the scope: `all`, or a comma-separated list of post types that are off. Leaves left_on as it is.
 	 *
 	 * On a site that follows the network setting, the site takes its own setting, as "Use this site's setting" does.
@@ -68,7 +96,7 @@ final class Cli {
 	}
 
 	/**
-	 * Print the scope and, on multisite, whether the site follows the network, then one row per post type.
+	 * Print the scope and, on multisite, whether the site follows the network, then the two constants' state, then one row per post type.
 	 *
 	 * ## OPTIONS
 	 *
@@ -99,6 +127,10 @@ final class Cli {
 			} elseif ( 'own' === $network ) {
 				\WP_CLI::line( 'This site uses its own setting.' );
 			}
+		}
+
+		foreach ( self::constant_lines() as $constant_line ) {
+			\WP_CLI::line( $constant_line );
 		}
 
 		\WP_CLI\Utils\format_items( $assoc_args['format'] ?? 'table', self::status_rows(), array( 'post_type', 'comments' ) );
