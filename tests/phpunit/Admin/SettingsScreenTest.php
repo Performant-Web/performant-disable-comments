@@ -10,6 +10,7 @@
 namespace Performant\DisableComments\Tests\Admin;
 
 use Performant\DisableComments\Admin\SettingsScreen;
+use Performant\DisableComments\Constants;
 use Performant\DisableComments\Settings;
 use Performant\DisableComments\Tests\Lab\CommentsFixture;
 use Performant\DisableComments\Tests\Lab\ProductType;
@@ -41,6 +42,7 @@ class SettingsScreenTest extends WP_UnitTestCase {
 	}
 
 	public function tear_down() {
+		Constants::override( null );
 		SettingsScreen::unregister();
 		ProductType::unregister();
 		$GLOBALS['_wp_post_type_features'] = $this->features_before;
@@ -127,5 +129,39 @@ class SettingsScreenTest extends WP_UnitTestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		$this->expectException( \WPDieException::class );
 		SettingsScreen::render();
+	}
+
+	public function test_discussion_constant_true_shows_a_line_and_trims_the_list(): void {
+		Constants::override( array( Constants::DISCUSSION_PAGE => true ) );
+		$html = html_entity_decode( $this->render(), ENT_QUOTES );
+		$this->assertStringContainsString( 'Discussion settings kept by PERFDC_KEEP_DISCUSSION_PAGE', $html );
+		$this->assertStringNotContainsString( 'and Discussion settings (when', $html );
+		$this->assertDoesNotMatchRegularExpression( '/<input[^>]*PERFDC_/', $html );
+	}
+
+	public function test_template_constant_true_shows_a_line(): void {
+		Constants::override( array( Constants::COMMENTS_TEMPLATE => true ) );
+		$this->assertStringContainsString( 'Comments template kept by PERFDC_KEEP_COMMENTS_TEMPLATE', $this->render() );
+	}
+
+	public function test_false_or_unset_constants_leave_the_v01_output(): void {
+		Constants::override( array() );
+		$unset = preg_replace( '#<textarea.*?</textarea>#s', '', $this->render() );
+		Constants::override(
+			array(
+				Constants::DISCUSSION_PAGE   => 'false',
+				Constants::COMMENTS_TEMPLATE => 'false',
+			)
+		);
+		$ignored = preg_replace( '#<textarea.*?</textarea>#s', '', $this->render() );
+		$this->assertSame( $unset, $ignored );
+		$this->assertStringNotContainsString( 'kept by', $ignored );
+		$this->assertStringContainsString( 'The Comments menu and Discussion settings', $ignored );
+	}
+
+	public function test_constant_lines_add_no_queries(): void {
+		Constants::override( array( Constants::DISCUSSION_PAGE => true ) );
+		$this->render();
+		$this->assertLessThanOrEqual( 3, QueryCounter::during( fn() => $this->render() ) );
 	}
 }

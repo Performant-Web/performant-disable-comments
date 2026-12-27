@@ -82,6 +82,9 @@ final class Diagnostics {
 			'keep_data'         => self::yes( (bool) $settings['keep_data'] ),
 			'Network status'    => Network::status(),
 		);
+		foreach ( array( Constants::DISCUSSION_PAGE, Constants::COMMENTS_TEMPLATE ) as $name ) {
+			$fields[ $name ] = self::constant_state( $name );
+		}
 		if ( is_multisite() ) {
 			$network                 = Network::get();
 			$fields['Network value'] = null === $network ? 'none' : 'scope ' . self::list( $network['scope'] ) . '; left_on ' . self::list( $network['left_on'] );
@@ -91,6 +94,23 @@ final class Diagnostics {
 		$fields['Theme']           = $theme->get( 'Name' ) . ' ' . $theme->get( 'Version' );
 		$fields['Active plugins']  = self::plugins();
 		return $fields;
+	}
+
+	/**
+	 * One constant as text: never the value, only its type when ignored.
+	 *
+	 * @param string $name Constant name.
+	 * @return string
+	 */
+	private static function constant_state( string $name ): string {
+		$state = Constants::state( $name );
+		if ( 'on' === $state ) {
+			return 'true (used)';
+		}
+		if ( 'ignored' === $state ) {
+			return sprintf( 'ignored (%s value, not boolean true)', Constants::value_type( $name ) );
+		}
+		return 'not defined';
 	}
 
 	/**

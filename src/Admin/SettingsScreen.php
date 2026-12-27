@@ -7,6 +7,7 @@
 
 namespace Performant\DisableComments\Admin;
 
+use Performant\DisableComments\Constants;
 use Performant\DisableComments\Diagnostics;
 use Performant\DisableComments\Network;
 use Performant\DisableComments\PostTypes;
@@ -164,13 +165,22 @@ final class SettingsScreen {
 						<th scope="row"><?php esc_html_e( 'What is removed', 'performant-disable-comments' ); ?></th>
 						<td>
 							<ul class="ul-disc">
-								<li><?php esc_html_e( 'The Comments menu and Discussion settings (when no post type keeps comments)', 'performant-disable-comments' ); ?></li>
+								<li>
+									<?php
+									if ( Constants::keep_discussion_page() ) {
+										esc_html_e( 'The Comments menu (when no post type keeps comments)', 'performant-disable-comments' );
+									} else {
+										esc_html_e( 'The Comments menu and Discussion settings (when no post type keeps comments)', 'performant-disable-comments' );
+									}
+									?>
+								</li>
 								<li><?php esc_html_e( 'Comment boxes and columns', 'performant-disable-comments' ); ?></li>
 								<li><?php esc_html_e( 'The comment form and comments on the front end', 'performant-disable-comments' ); ?></li>
 								<li><?php esc_html_e( 'Comment feeds', 'performant-disable-comments' ); ?></li>
 								<li><?php esc_html_e( 'Comments in the REST API and XML-RPC', 'performant-disable-comments' ); ?></li>
 								<li><?php esc_html_e( 'Pingbacks and the X-Pingback header', 'performant-disable-comments' ); ?></li>
 							</ul>
+							<?php self::constant_lines(); ?>
 						</td>
 					</tr>
 					<tr>
@@ -188,6 +198,30 @@ final class SettingsScreen {
 			<?php self::diagnostics(); ?>
 		</div>
 		<?php
+	}
+
+	/**
+	 * A read-only line for each wp-config constant that is true. No input, no switch; nothing is stored.
+	 */
+	private static function constant_lines(): void {
+		if ( Constants::keep_discussion_page() ) {
+			echo '<p>' . esc_html(
+				sprintf(
+					/* translators: %s: a constant name, never translated. */
+					__( 'Discussion settings kept by %s', 'performant-disable-comments' ),
+					Constants::DISCUSSION_PAGE
+				)
+			) . '</p>';
+		}
+		if ( Constants::keep_comments_template() ) {
+			echo '<p>' . esc_html(
+				sprintf(
+					/* translators: %s: a constant name, never translated. */
+					__( 'Comments template kept by %s', 'performant-disable-comments' ),
+					Constants::COMMENTS_TEMPLATE
+				)
+			) . '</p>';
+		}
 	}
 
 	/**
@@ -271,6 +305,7 @@ final class SettingsScreen {
 					<button type="button" class="button" id="perfdc-stop"><?php esc_html_e( 'Stop using a network setting', 'performant-disable-comments' ); ?></button>
 				</p>
 			</form>
+			<?php self::constant_lines(); ?>
 		</div>
 		<?php
 		if ( $switch ) {
