@@ -57,6 +57,18 @@ final class Constants {
 	}
 
 	/**
+	 * PHP type of a defined constant (for diagnostics; the value itself is never exposed).
+	 *
+	 * @param string $name Constant name.
+	 */
+	public static function value_type( string $name ): string {
+		if ( 'ignored' !== self::state( $name ) ) {
+			return 'none';
+		}
+		return gettype( null !== self::$override ? self::$override[ $name ] : constant( $name ) );
+	}
+
+	/**
 	 * Whether Settings → Discussion stays when no type keeps comments.
 	 */
 	public static function keep_discussion_page(): bool {

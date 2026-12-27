@@ -7,6 +7,7 @@
 
 namespace Performant\DisableComments\Tests;
 
+use Performant\DisableComments\Constants;
 use Performant\DisableComments\Admin\SettingsScreen;
 use Performant\DisableComments\Diagnostics;
 use Performant\DisableComments\Settings;
@@ -57,5 +58,32 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<textarea', $html );
 		$this->assertStringContainsString( 'readonly', $html );
 		$this->assertStringContainsString( esc_textarea( Diagnostics::text() ), $html );
+	}
+
+	public function tear_down() {
+		Constants::override( null );
+		parent::tear_down();
+	}
+
+	public function test_constants_are_named_by_state(): void {
+		foreach ( array( Constants::DISCUSSION_PAGE, Constants::COMMENTS_TEMPLATE ) as $name ) {
+			Constants::override( array() );
+			$this->assertStringContainsString( $name . ': not defined', Diagnostics::text() );
+			Constants::override( array( $name => true ) );
+			$this->assertStringContainsString( $name . ': true (used)', Diagnostics::text() );
+			Constants::override( array( $name => 'secret-ish' ) );
+			$text = Diagnostics::text();
+			$this->assertStringContainsString( $name . ': ignored (string value, not boolean true)', $text );
+			$this->assertStringNotContainsString( 'secret-ish', $text );
+		}
+	}
+
+	public function test_site_health_has_both_constant_fields(): void {
+		set_current_screen( 'dashboard' );
+		Diagnostics::register();
+		$info = apply_filters( 'debug_information', array() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+		$keys = array_keys( $info['performant-disable-comments']['fields'] );
+		$this->assertContains( sanitize_key( Constants::DISCUSSION_PAGE ), $keys );
+		$this->assertContains( sanitize_key( Constants::COMMENTS_TEMPLATE ), $keys );
 	}
 }

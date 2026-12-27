@@ -10,6 +10,7 @@
 namespace Performant\DisableComments\Tests\Admin;
 
 use Performant\DisableComments\Admin\SettingsScreen;
+use Performant\DisableComments\Constants;
 use Performant\DisableComments\Network;
 use Performant\DisableComments\Settings;
 use WP_UnitTestCase;
@@ -153,5 +154,13 @@ class NetworkScreenTest extends WP_UnitTestCase {
 		// Two sites in all: the main site follows the network, the other has its own setting.
 		$this->site_with_own_setting();
 		$this->assertStringContainsString( '1 site follows this setting. 1 site has its own setting.', $this->html( 'render_network' ) );
+	}
+
+	public function test_network_screen_shows_the_discussion_constant_line(): void {
+		$this->become( true );
+		Constants::override( array( Constants::DISCUSSION_PAGE => true ) );
+		$html = $this->html( 'render_network' );
+		Constants::override( null );
+		$this->assertStringContainsString( 'Discussion settings kept by PERFDC_KEEP_DISCUSSION_PAGE', $html );
 	}
 }
