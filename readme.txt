@@ -23,6 +23,22 @@ No. Saving the settings clears the page caches of the cache plugins listed in th
 
 Open Settings → Disable Comments, copy the Copy diagnostics block at the bottom (or Tools → Site Health → Info) and paste your diagnostics into your support request. It lists versions and settings only, and nothing is sent anywhere.
 
+= Can I keep the Discussion settings page? =
+
+Yes. Add this line to `wp-config.php`:
+
+`define( 'PERFDC_KEEP_DISCUSSION_PAGE', true );`
+
+Settings → Discussion then stays in the menu even when no post type keeps comments. The Comments menu, the dashboard widget and the admin-bar item are still removed. Any value other than `true` is ignored, and Copy diagnostics says so.
+
+= My theme needs its comments template. Can I keep it? =
+
+Yes. Add this line to `wp-config.php`:
+
+`define( 'PERFDC_KEEP_COMMENTS_TEMPLATE', true );`
+
+The theme's comments file still loads, with no comments and no form.
+
 == Changelog ==
 
 = 0.1.0 =
