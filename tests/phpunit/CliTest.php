@@ -8,6 +8,7 @@
 namespace Performant\DisableComments\Tests;
 
 use Performant\DisableComments\Cli;
+use Performant\DisableComments\Constants;
 use Performant\DisableComments\Settings;
 use Performant\DisableComments\Tests\Lab\ProductType;
 use WP_UnitTestCase;
@@ -73,6 +74,65 @@ class CliTest extends WP_UnitTestCase {
 
 	public function test_apply_scope_with_an_empty_value_is_rejected() {
 		$this->assertWPError( Cli::apply_scope( '' ) );
+	}
+
+	public function test_constant_lines_when_both_are_unset() {
+		Constants::override( array() );
+
+		$this->assertSame(
+			array(
+				'PERFDC_KEEP_DISCUSSION_PAGE: not defined',
+				'PERFDC_KEEP_COMMENTS_TEMPLATE: not defined',
+			),
+			Cli::constant_lines()
+		);
+		Constants::override( null );
+	}
+
+	public function test_constant_lines_when_both_are_true() {
+		Constants::override(
+			array(
+				Constants::DISCUSSION_PAGE   => true,
+				Constants::COMMENTS_TEMPLATE => true,
+			)
+		);
+
+		$this->assertSame(
+			array(
+				'PERFDC_KEEP_DISCUSSION_PAGE: true (used)',
+				'PERFDC_KEEP_COMMENTS_TEMPLATE: true (used)',
+			),
+			Cli::constant_lines()
+		);
+		Constants::override( null );
+	}
+
+	public function test_constant_lines_name_the_type_of_an_ignored_value_and_never_the_value() {
+		Constants::override(
+			array(
+				Constants::DISCUSSION_PAGE   => 'false',
+				Constants::COMMENTS_TEMPLATE => false,
+			)
+		);
+
+		$this->assertSame(
+			array(
+				'PERFDC_KEEP_DISCUSSION_PAGE: ignored (string value, not boolean true)',
+				'PERFDC_KEEP_COMMENTS_TEMPLATE: ignored (boolean value, not boolean true)',
+			),
+			Cli::constant_lines()
+		);
+		Constants::override( null );
+	}
+
+	public function test_status_rows_are_unchanged_by_the_constants() {
+		Constants::override( array( Constants::DISCUSSION_PAGE => true ) );
+
+		$by_type = array_column( Cli::status_rows(), 'comments', 'post_type' );
+		$this->assertSame( 'off', $by_type['page'] );
+		$this->assertSame( 'off', $by_type['post'] );
+		$this->assertSame( 'on', $by_type['product'] );
+		Constants::override( null );
 	}
 
 	public function test_apply_scope_all_keeps_left_on() {
