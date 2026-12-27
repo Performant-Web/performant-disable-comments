@@ -74,7 +74,7 @@ Figures from WordPress.org, 2026-12-25 (research).
 | Exclude the settings for chosen user roles | decide | — |
 | Clear page caches when settings are saved (deleting comments is not done in v0.1, §6.3) | v0.1 | — |
 | Configuration constants: keep the Discussion page; keep the comments template | v0.2 | F11, F12 |
-| WPML compatibility | v0.2 | F13 |
+| WPML compatibility | later (Mike, 2026-12-27: dropped from v0.2, no WPML claim) | F13 |
 | Conditional rules by taxonomy term, page template or post age | not doing | §6.1 |
 | Export and import of settings (JSON, with a diff preview) | not doing | §6.1 |
 | Blocked-attempt counter in Site Health | not doing | §6.1 |
@@ -131,7 +131,7 @@ All free, v0.1:
 | --- | --- |
 | F11 **v0.2** Keep the Discussion page by constant: when `PERFDC_KEEP_DISCUSSION_PAGE` is `true` in `wp-config.php`, Settings → Discussion and `options-discussion.php` stay available even when no post type keeps comments; every other F4 removal still applies | yes |
 | F12 **v0.2** Keep the comments template by constant: when `PERFDC_KEEP_COMMENTS_TEMPLATE` is `true`, the theme's `comments_template()` file still loads on affected posts, with no stored comments and comments closed, instead of printing nothing | yes |
-| F13 **v0.2** WPML compatibility: the scope applies to every language version of a post by its post type; no per-language setting; the F2 to F7 surfaces stay closed for translated posts | yes |
+| F13 **later** (Mike, 2026-12-27: dropped from v0.2, no WPML claim) WPML compatibility: the scope applies to every language version of a post by its post type; no per-language setting; the F2 to F7 surfaces stay closed for translated posts | no |
 
 **Not doing (v1), and why:** deleting existing comments (a decision about stored data, out of v0.1); a timer that closes old posts (not a switch); spam filtering; per-post choices (WordPress already has the box).
 
@@ -175,7 +175,7 @@ All free, v0.1:
    - [ ] Given `PERFDC_KEEP_COMMENTS_TEMPLATE` is `true` and a classic theme calls `comments_template()` on an affected post, then the theme's comments file loads, `have_comments()` is false, `comments_open()` is false and no form prints.
    - [ ] Given the constant is not defined or not `true`, then nothing prints, as in flow 4.
    - [ ] Given the constant is `true`, then stored comments are still hidden from the template, no row is written, and the core Comments blocks still render nothing.
-11. **WPML (v0.2, F13)**
+11. **WPML (later, F13; not in v0.2)**
    - [ ] Given a post and its translation of the same post type, when that type is off, then both read as closed on the front end, in REST and in XML-RPC, and neither shows a comments box in wp-admin.
    - [ ] Given the translation plugin is not active, then no code of F13 runs and no query is added.
    - [ ] Given a translated post of a type that is left on (`product`), then it stays open.
@@ -213,7 +213,7 @@ All free, v0.1:
 | Front-end page (active vs inactive) | +0 queries, 0 bytes of our code or markup; the comment script and comment markup disappear | PR gate |
 | Our admin screen | at most 3 queries of our own (the count of stored comments is one) | PHPUnit |
 | Background work | none | no scheduled events registered |
-| v0.2 front-end page (F12, F13) | still +0 queries: two `defined()` checks and, only with the translation plugin active, no query of our own; F11 runs in wp-admin only | PR gate, plus a run with the constant set |
+| v0.2 front-end page (F12) | still +0 queries: two `defined()` checks; F11 runs in wp-admin only | PR gate, plus a run with the constant set |
 
 ## 11. Compatibility
 - Versions: factory `research/PRODUCTION_PROFILE.md`.
@@ -238,7 +238,7 @@ All free, v0.1:
 | §6.7 | `tests/phpunit/InsertCommentTest.php` | `wp_insert_comment()` still inserts |
 | Flow 9 (v0.2, F11) | `tests/phpunit/KeepDiscussionTest.php` | Constant `true` keeps the page and nothing else; unset or non-`true` is v0.1 behaviour; no write to comment tables |
 | Flow 10 (v0.2, F12) | `tests/phpunit/KeepTemplateTest.php`, `tests/e2e/keep-template.spec.ts` | Template loads empty and closed; no form; blocks render nothing |
-| Flow 11 (v0.2, F13) | `tests/phpunit/TranslatedPostsTest.php` | A translated post of an off type reads closed on every surface; `product` stays open; no code runs without the plugin |
+| Flow 11 (later, F13) | `tests/phpunit/TranslatedPostsTest.php` | A translated post of an off type reads closed on every surface; `product` stays open; no code runs without the plugin |
 | §6.6 (v0.2) | front-end query budget in `bin/check`, with each constant set | +0 |
 
 Edge cases: a post type added after saving "All"; a post type registered without comments support; a custom comment type (`review`, `pingback`); a post password; a comment feed with plain permalinks; wp-admin on a site with no posts; a user bookmarked on the Comments screen.
@@ -257,7 +257,7 @@ Activation applies the default (§8.1): comments off except `product`; no notice
 3. Which themes print their own comments markup without `comments_template()`; the v0.1 claim covers standard themes only. (The developer, with the theme matrix.)
 4. Whether a type added later under "All post types" inherits the setting (this draft says yes, with `product` the only default exception). (The developer, confirmed in the issue's Decisions.)
 
-5. **(v0.2)** How the code detects the translation plugin, and which of its behaviours (language switching, duplicated posts, translated comment counts) can make a translated post read open. Not known from this file; the lab finds out first. (The developer, with a test copy of the plugin, see Decisions for Mike in the v0.2 PR.)
+5. **(later, F13)** How the code detects the translation plugin, and which of its behaviours (language switching, duplicated posts, translated comment counts) can make a translated post read open. Not known from this file; the lab finds out first. (The developer, with a test copy of the plugin, see Decisions for Mike in the v0.2 PR.)
 6. **(v0.2)** Whether the two constants should also be readable with `wp performant-disable-comments status`. This draft says yes, read-only (F9 already prints the state). (The developer.)
 
 ## 16. Sources

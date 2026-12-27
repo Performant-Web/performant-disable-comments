@@ -6,6 +6,6 @@
 
 **Next:** feedback from the first users, then the Pro candidates in SPEC §7 (in the Pro repo, once v0.1 ships).
 
-**Then: v0.2** (SPEC §7 "v0.2", F11 to F13; every **v0.2** row of the parity table). v0.2 issues do not wait for a v0.1 release.
+**Then: v0.2** (SPEC §7 "v0.2", F11 and F12; every **v0.2** row except WPML (F13 is later: Mike, 2026-12-27: dropped from v0.2, no WPML claim) of the parity table). v0.2 issues do not wait for a v0.1 release.
 
-**v0.2 build order:** (1) `Constants` and F11 (smallest, admin only), (2) F12, which needs `Constants` and touches `Closer`, (3) `Compat` and F13, last because it needs the translation plugin in the lab (SPEC §15.5). Each with its tests (SPEC §12) and its §10 front-end budget run in the same PR.
+**v0.2 build order:** (1) `Constants` and F11 (smallest, admin only), (2) F12, which needs `Constants` and touches `Closer`. Each with its tests (SPEC §12) and its §10 front-end budget run in the same PR.
