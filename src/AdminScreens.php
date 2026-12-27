@@ -55,7 +55,9 @@ final class AdminScreens {
 			return;
 		}
 		remove_menu_page( 'edit-comments.php' );
-		remove_submenu_page( 'options-general.php', 'options-discussion.php' );
+		if ( ! Constants::keep_discussion_page() ) {
+			remove_submenu_page( 'options-general.php', 'options-discussion.php' );
+		}
 	}
 
 	/**
@@ -96,6 +98,10 @@ final class AdminScreens {
 	 */
 	public static function redirect(): void {
 		if ( ! Scope::none_kept() ) {
+			return;
+		}
+		// PERFDC_KEEP_DISCUSSION_PAGE: the Discussion screen stays (SPEC §7 F11).
+		if ( 'load-options-discussion.php' === current_action() && Constants::keep_discussion_page() ) {
 			return;
 		}
 		if ( wp_safe_redirect( admin_url(), 302 ) ) {
