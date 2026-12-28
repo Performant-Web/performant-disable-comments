@@ -71,7 +71,7 @@ Figures from WordPress.org, 2026-12-25 (research).
 | Delete existing comments, by type, including WooCommerce reviews | not doing in v0.1 (never deletes) | §6.3 |
 | Dry-run preview and CSV download before deleting | not doing | §6.3 |
 | Keep the Block Editor "Notes" working while other comments are off | v0.1 | F1, F6 |
-| Exclude the settings for chosen user roles | decide | — |
+| Exclude the settings for chosen user roles | not doing (#37, 2025-12-25): it adds a second axis to the one switch (§6.1) | — |
 | Clear page caches when settings are saved (deleting comments is not done in v0.1, §6.3) | v0.1 | — |
 | Configuration constants: keep the Discussion page; keep the comments template | v0.2 | F11, F12 |
 | WPML compatibility | later (Mike, 2026-12-27: dropped from v0.2, no WPML claim) | F13 |
@@ -181,7 +181,7 @@ All free, v0.1:
    - [ ] Given a translated post of a type that is left on (`product`), then it stays open.
 
 ## 9. Design
-- **Components** (CORE C2, C3, C4, C8, C12 and C13 excluded): `Scope` (which types are off, from settings and defaults), `Closer` (`comments_open`, `pings_open`, `comments_array`, `get_comments_number`, comments template and blocks), `PostTypes` (remove support, boxes and columns), `AdminScreens` (menus, widget, admin bar, direct-URL redirects), `Assets` (scripts and widget), `Feeds`, `RestRoutes`, `XmlRpc`, `Headers` (`X-Pingback`), `Network` (network setting and site override), `Settings` (also clears page caches after a changed save; `Network` clears each changed site's page caches after a changed network save, a cleared network setting, or a site returning to the network setting), `Admin\SettingsScreen`, `Diagnostics` (the F10 block and Site Health section), `Rest`, `Cli`. Bootstrap, not product components: `Plugin` (wires the components on `plugins_loaded`), `Lifecycle` (activation default, network activation, new sites; deactivation does nothing, §14), `Requirements` (PHP and WordPress version check), `Autoloader`. **v0.2 adds:** `Constants` (reads `PERFDC_KEEP_DISCUSSION_PAGE` and `PERFDC_KEEP_COMMENTS_TEMPLATE`; `AdminScreens` and `Closer` ask it), `Compat` (the WPML code of F13; loaded only when the translation plugin is active).
+- **Components** (CORE C2, C3, C4, C8, C12 and C13 excluded): `Scope` (which types are off, from settings and defaults), `Closer` (`comments_open`, `pings_open`, `comments_array`, `get_comments_number`, comments template and blocks), `PostTypes` (remove support, boxes and columns), `AdminScreens` (menus, widget, admin bar, direct-URL redirects), `Assets` (scripts and widget), `Feeds`, `RestRoutes`, `XmlRpc`, `Headers` (`X-Pingback`), `Network` (network setting and site override), `Settings` (also clears page caches after a changed save; `Network` clears each changed site's page caches after a changed network save, a cleared network setting, or a site returning to the network setting), `Admin\SettingsScreen`, `Diagnostics` (the F10 block and Site Health section), `Rest`, `Cli`. Bootstrap, not product components: `Plugin` (wires the components on `plugins_loaded`), `Lifecycle` (activation default, network activation, new sites; deactivation does nothing, §14), `Requirements` (PHP and WordPress version check), `Autoloader`. **v0.2 adds:** `Constants` (reads `PERFDC_KEEP_DISCUSSION_PAGE` and `PERFDC_KEEP_COMMENTS_TEMPLATE`; `AdminScreens` and `Closer` ask it).
 - **Direct addresses:** when the Comments menu is removed, `edit-comments.php`, `comment.php` and `options-discussion.php` redirect to the dashboard for everyone.
 - **XML-RPC methods removed** (checked against core's `wp_xmlrpc_server` list, §15.2): `wp.newComment`, `wp.getComments`, `wp.getComment`, `wp.editComment`, `wp.deleteComment`, `wp.getCommentStatusList`, `wp.getCommentCount`, `pingback.ping`, `pingback.extensions.getPingbacks`.
 - **Order:** filters registered on `init` after post types exist; menus removed late on `admin_menu`.
@@ -204,7 +204,6 @@ All free, v0.1:
 | `Network` | 7 | super admin, site administrator |
 | `Settings`, `SettingsScreen`, `Rest`, `Cli` | 1, 2, 6, 7, 8 | administrator, super admin, shell |
 | `Constants` (v0.2) | 9, 10 | administrator, signed out |
-| `Compat` (v0.2) | 11 | signed out, administrator |
 
 ## 10. Performance budget
 
