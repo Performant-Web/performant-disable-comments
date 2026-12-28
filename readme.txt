@@ -41,7 +41,7 @@ The theme's comments file still loads, with no comments and no form.
 
 == Screenshots ==
 
-1. Settings → Disable Comments with the defaults: comments and pingbacks are off everywhere.
+1. Settings → Disable Comments with the defaults: comments and pingbacks are off on every post type except products, whose reviews stay on.
 2. The same screen with one post type switched back on: that type keeps its comments, the others stay off.
 3. Network Admin → Settings → Disable Comments on multisite: one setting for every site, with a per-site override.
 
