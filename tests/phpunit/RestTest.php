@@ -129,4 +129,84 @@ class RestTest extends WP_UnitTestCase {
 		$this->assertSame( 200, $this->call( 'DELETE', '/network' )->get_status() );
 		$this->assertNull( Network::get() );
 	}
+
+	/**
+	 * A site administrator and a signed-out user may not change or clear the network setting (multisite only).
+	 *
+	 * @group ms-required
+	 */
+	public function test_network_post_and_delete_are_refused(): void {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Multisite only; runs in the multisite pass.' );
+		}
+		update_site_option( 'active_sitewide_plugins', array( plugin_basename( PERFDC_FILE ) => time() ) );
+		delete_site_option( Network::OPTION );
+
+		$super = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		grant_super_admin( $super );
+		wp_set_current_user( $super );
+		$this->assertSame( 200, $this->call( 'POST', '/network', array( 'scope' => array( 'page' ) ) )->get_status() );
+		$stored = Network::get();
+
+		$this->as_role( 'administrator' );
+		$this->assertSame( 403, $this->call( 'POST', '/network', array( 'scope' => array( 'post' ) ) )->get_status() );
+		$this->assertSame( 403, $this->call( 'DELETE', '/network' )->get_status() );
+		$this->assertSame( $stored, Network::get() );
+
+		wp_set_current_user( 0 );
+		$this->assertSame( 401, $this->call( 'POST', '/network', array( 'scope' => array( 'post' ) ) )->get_status() );
+		$this->assertSame( 401, $this->call( 'DELETE', '/network' )->get_status() );
+		$this->assertSame( $stored, Network::get() );
+	}
+
+	/**
+	 * Cookie sessions must send a valid REST nonce to change settings. Sets the session the way core does when
+	 * a logged-in cookie validates, then runs the server's own authentication gate.
+	 *
+	 * The caller logs the user in first, because a nonce belongs to the user it was created for.
+	 *
+	 * @param string|null $nonce The X-WP-Nonce header, or null for none.
+	 * @return mixed True or null when the session is accepted, WP_Error when refused.
+	 */
+	private function cookie_session( ?string $nonce ) {
+		$GLOBALS['wp_rest_auth_cookie'] = true; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Core's flag, set the way core sets it.
+		if ( null === $nonce ) {
+			unset( $_SERVER['HTTP_X_WP_NONCE'] );
+		} else {
+			$_SERVER['HTTP_X_WP_NONCE'] = $nonce; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Test input.
+		}
+		return rest_get_server()->check_authentication();
+	}
+
+	public function tear_down() {
+		unset( $_SERVER['HTTP_X_WP_NONCE'], $GLOBALS['wp_rest_auth_cookie'] );
+		parent::tear_down();
+	}
+
+	public function test_settings_post_with_valid_nonce_is_accepted(): void {
+		$this->as_role( 'administrator' );
+		$auth = $this->cookie_session( wp_create_nonce( 'wp_rest' ) );
+		$this->assertFalse( is_wp_error( $auth ) );
+		$this->assertSame( 200, $this->call( 'POST', '/settings', array( 'scope' => array( 'page' ) ) )->get_status() );
+	}
+
+	public function test_settings_post_without_nonce_is_refused_as_signed_out(): void {
+		$this->as_role( 'administrator' );
+		$auth = $this->cookie_session( null );
+		$this->assertFalse( is_wp_error( $auth ) );
+		$this->assertSame( 0, get_current_user_id() );
+		$before = serialize( get_option( Settings::OPTION ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
+		$this->assertSame( 401, $this->call( 'POST', '/settings', array( 'scope' => array( 'page' ) ) )->get_status() );
+		$this->assertSame( $before, serialize( get_option( Settings::OPTION ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
+	}
+
+	public function test_settings_post_with_wrong_nonce_is_refused_with_403(): void {
+		$this->as_role( 'administrator' );
+		$auth = $this->cookie_session( 'not-a-nonce' );
+		$this->assertTrue( is_wp_error( $auth ) );
+		$this->assertSame( 'rest_cookie_invalid_nonce', $auth->get_error_code() );
+		$this->assertSame( 403, $auth->get_error_data()['status'] );
+		// The server stops at the authentication gate, so the route never runs and the stored scope stays as it was.
+		$this->assertSame( 'all', Settings::get()['scope'] );
+	}
 }
