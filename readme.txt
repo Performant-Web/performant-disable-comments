@@ -39,6 +39,12 @@ Yes. Add this line to `wp-config.php`:
 
 The theme's comments file still loads, with no comments and no form.
 
+== Screenshots ==
+
+1. Settings → Disable Comments with the defaults: comments and pingbacks are off everywhere.
+2. The same screen with one post type switched back on: that type keeps its comments, the others stay off.
+3. Network Admin → Settings → Disable Comments on multisite: one setting for every site, with a per-site override.
+
 == Changelog ==
 
 = 0.1.0 =
