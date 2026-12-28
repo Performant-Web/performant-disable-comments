@@ -14,6 +14,7 @@ The shared end-to-end tests every Performant plugin runs. They encode the factor
 | `textdomain.spec.ts` | no early text-domain loading notices in a non-English locale; our screen's heading translated | present |
 | `a11y.spec.ts` | axe-core on each of our screens: no serious or critical violations | present |
 | `admin-visual.spec.ts` | screenshots of our screens, left-to-right and right-to-left | present: the settings screen with defaults; right-to-left through `tests/e2e/fixtures/rtl.php`; baselines made by the `update-baselines` label |
+| `conflict.spec.ts` | with Akismet Anti-spam active alongside ours: no comment form, comments closed, no Comments menu, `edit-comments.php` redirects, Akismet's settings screen still loads, a clean `debug.log` | present: Akismet ships with every WordPress download, hooks the comment form and the comment screens, and activates without an account (SPEC §11, #109); the spec leaves it installed or not, active or not, as it found it |
 | `no-email.spec.ts` | no `wp_mail()` call SPEC does not name | with the first setting |
 | `upgrade.spec.ts` | upgrading from every released version keeps data and settings | after the first release |
 
