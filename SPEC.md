@@ -68,8 +68,9 @@ Figures from WordPress.org, 2026-12-25 (research).
 | Multisite network setting; manage subsites or the whole network | v0.1, with per-site override | F8 |
 | Separate WooCommerce product review setting | v0.1 | F1 |
 | WP-CLI commands to set and check comment settings | v0.1 | F9 |
-| Delete existing comments, by type, including WooCommerce reviews | not doing in v0.1 (never deletes) | §6.3 |
-| Dry-run preview and CSV download before deleting | not doing | §6.3 |
+| Delete existing comments, by type, including WooCommerce reviews | not doing in v0.1 (never deletes); **v0.3**, F14 | §6.3 |
+| Count before deleting: the confirmation shows how many comments, of which types and post types, will go (DECISIONS row 136: a preview is a safety feature, not clutter) | **v0.3**, F14 | §6.3 |
+| CSV download before deleting | not doing | §6.1 |
 | Keep the Block Editor "Notes" working while other comments are off | v0.1 | F1, F6 |
 | Exclude the settings for chosen user roles | not doing (#37, 2025-12-25): it adds a second axis to the one switch (§6.1) | — |
 | Clear page caches when settings are saved (deleting comments is not done in v0.1, §6.3) | v0.1 | — |
@@ -102,7 +103,7 @@ Chosen from the leader's name; volumes not measured.
 ## 6. Must never
 1. **Add features beyond the job.** One settings screen. No anti-spam, no comment tools.
 2. **Show a notice, banner, upsell or admin-bar item of ours**, on any screen, including after activation.
-3. **Delete or modify a stored comment** or any comment metadata, ever, including on uninstall. Closing happens when a page is read; nothing is written to `wp_comments`, `wp_commentmeta`, or `comment_status` and `ping_status` on posts.
+3. **Delete or modify a stored comment** or any comment metadata, except by the owner's own confirmed delete action (v0.3, F14, which shows the count first). Never on activation, save, deactivation or uninstall. Closing happens when a page is read; nothing is written to `wp_comments`, `wp_commentmeta`, or `comment_status` and `ping_status` on posts.
 4. **Send data anywhere.** No outside request.
 5. **Break product reviews by surprise.** `product` is left on by default (F1).
 6. **Do anything on a front-end page load beyond reading one autoloaded option** and applying filters.
@@ -133,7 +134,13 @@ All free, v0.1:
 | F12 **v0.2** Keep the comments template by constant: when `PERFDC_KEEP_COMMENTS_TEMPLATE` is `true`, the theme's `comments_template()` file still loads on affected posts, with no stored comments and comments closed, instead of printing nothing | yes |
 | F13 **later** (Mike, 2026-12-27: dropped from v0.2, no WPML claim) WPML compatibility: the scope applies to every language version of a post by its post type; no per-language setting; the F2 to F7 surfaces stay closed for translated posts | no |
 
-**Not doing (v1), and why:** deleting existing comments (a decision about stored data, out of v0.1); a timer that closes old posts (not a switch); spam filtering; per-post choices (WordPress already has the box).
+**v0.3** (row 136, lead 2026-12-28; v0.1 and v0.2 above are unchanged). All free, no outside connection, no new dependency:
+
+| Capability | In v0.3 |
+| --- | --- |
+| F14 **v0.3** Delete existing comments by type, only on the owner's own request (`manage_options`, nonce). Before the delete runs, the confirmation shows how many comments of which types (and which post types) will go, counted by the same query the delete uses. The delete runs only after the owner confirms that count. No CSV export | planned |
+
+**Not doing (v1), and why:** deleting existing comments without that count and confirmation (a decision about stored data, out of v0.1); a timer that closes old posts (not a switch); spam filtering; per-post choices (WordPress already has the box).
 
 ## 8. User flows and acceptance criteria
 1. **Turn comments off everywhere**
@@ -238,6 +245,7 @@ All free, v0.1:
 | Flow 9 (v0.2, F11) | `tests/phpunit/KeepDiscussionTest.php` | Constant `true` keeps the page and nothing else; unset or non-`true` is v0.1 behaviour; no write to comment tables |
 | Flow 10 (v0.2, F12) | `tests/phpunit/KeepTemplateTest.php`, `tests/e2e/keep-template.spec.ts` | Template loads empty and closed; no form; blocks render nothing |
 | Flow 11 (later, F13) | `tests/phpunit/TranslatedPostsTest.php` | A translated post of an off type reads closed on every surface; `product` stays open; no code runs without the plugin |
+| Flow 12 (v0.3, F14), §6.3 | `tests/phpunit/DeleteCountTest.php` | The confirmation count equals the rows the delete then removes, for the same types and post types; nothing is deleted without the nonce, `manage_options` and the confirmed count; `note` is never counted or deleted unless chosen; activation, save, deactivation and uninstall still write nothing |
 | §6.6 (v0.2) | front-end query budget in `bin/check`, with each constant set | +0 |
 
 Edge cases: a post type added after saving "All"; a post type registered without comments support; a custom comment type (`review`, `pingback`); a post password; a comment feed with plain permalinks; wp-admin on a site with no posts; a user bookmarked on the Comments screen.
