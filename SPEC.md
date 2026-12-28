@@ -7,7 +7,7 @@
 | Slug | `performant-disable-comments` (free on WordPress.org: yes, checked 2026-12-25; the plugin URL redirected to search, which is not proof; recheck before the repo is created) |
 | Status | approved 2026-12-25 |
 | Category | site-health-performance |
-| Last updated | 2026-12-26 (v0.2 added) |
+| Last updated | 2026-12-28 (release-gate review, #103: §9 bootstrap classes and `perfdc_loaded`, §8.6 count wording, §12 test path, §14 caches; `docs/ROLLBACK.md` added) |
 | Minimum versions | WordPress 6.8, PHP 8.0 (factory `research/PRODUCTION_PROFILE.md`) |
 | Research | factory `research/performant-disable-comments.md` |
 | Prefix | `perfdc_` (options, hooks); namespace `Performant\DisableComments`; REST `performant-disable-comments/v1`; CLI `wp performant-disable-comments` |
@@ -156,7 +156,7 @@ All free, v0.1:
    - [ ] Given WooCommerce active and the defaults, then a product accepts and shows reviews, the Comments menu stays (product reviews are moderated there), and the screen says "Product reviews are left on."
    - [ ] Given `product` is added to the off list, then reviews are closed and hidden, rows kept.
 6. **Existing comments**
-   - [ ] The screen shows the count of stored comments (approved plus pending, the sum of `approved` and `moderated` from `wp_count_comments()`; spam and trash are not counted), counted with one `get_comments` count query, admin only, with the words "kept, not deleted".
+   - [ ] The screen shows the count of stored comments (approved plus pending, the same figure as `approved` and `moderated` in `wp_count_comments()`; spam and trash are not counted), counted with one `get_comments` count query, admin only, with the words "kept, not deleted".
 7. **Multisite**
    - [ ] Given the plugin is network-activated and the network setting is "All post types", then every site follows it until its own administrator picks "Use this site's setting".
    - [ ] Given a site has its own setting, then a later network change does not alter that site, and the site's screen says so.
@@ -181,7 +181,7 @@ All free, v0.1:
    - [ ] Given a translated post of a type that is left on (`product`), then it stays open.
 
 ## 9. Design
-- **Components** (CORE C2, C3, C4, C8, C12 and C13 excluded): `Scope` (which types are off, from settings and defaults), `Closer` (`comments_open`, `pings_open`, `comments_array`, `get_comments_number`, comments template and blocks), `PostTypes` (remove support, boxes and columns), `AdminScreens` (menus, widget, admin bar, direct-URL redirects), `Assets` (scripts and widget), `Feeds`, `RestRoutes`, `XmlRpc`, `Headers` (`X-Pingback`), `Network` (network setting and site override), `Settings` (also clears page caches after a changed save; `Network` clears each changed site's page caches after a changed network save, a cleared network setting, or a site returning to the network setting), `Admin\SettingsScreen`, `Diagnostics` (the F10 block and Site Health section), `Rest`, `Cli`. **v0.2 adds:** `Constants` (reads `PERFDC_KEEP_DISCUSSION_PAGE` and `PERFDC_KEEP_COMMENTS_TEMPLATE`; `AdminScreens` and `Closer` ask it), `Compat` (the WPML code of F13; loaded only when the translation plugin is active).
+- **Components** (CORE C2, C3, C4, C8, C12 and C13 excluded): `Scope` (which types are off, from settings and defaults), `Closer` (`comments_open`, `pings_open`, `comments_array`, `get_comments_number`, comments template and blocks), `PostTypes` (remove support, boxes and columns), `AdminScreens` (menus, widget, admin bar, direct-URL redirects), `Assets` (scripts and widget), `Feeds`, `RestRoutes`, `XmlRpc`, `Headers` (`X-Pingback`), `Network` (network setting and site override), `Settings` (also clears page caches after a changed save; `Network` clears each changed site's page caches after a changed network save, a cleared network setting, or a site returning to the network setting), `Admin\SettingsScreen`, `Diagnostics` (the F10 block and Site Health section), `Rest`, `Cli`. Bootstrap, not product components: `Plugin` (wires the components on `plugins_loaded`), `Lifecycle` (activation default, network activation, new sites; deactivation does nothing, §14), `Requirements` (PHP and WordPress version check), `Autoloader`. **v0.2 adds:** `Constants` (reads `PERFDC_KEEP_DISCUSSION_PAGE` and `PERFDC_KEEP_COMMENTS_TEMPLATE`; `AdminScreens` and `Closer` ask it), `Compat` (the WPML code of F13; loaded only when the translation plugin is active).
 - **Direct addresses:** when the Comments menu is removed, `edit-comments.php`, `comment.php` and `options-discussion.php` redirect to the dashboard for everyone.
 - **XML-RPC methods removed** (checked against core's `wp_xmlrpc_server` list, §15.2): `wp.newComment`, `wp.getComments`, `wp.getComment`, `wp.editComment`, `wp.deleteComment`, `wp.getCommentStatusList`, `wp.getCommentCount`, `pingback.ping`, `pingback.extensions.getPingbacks`.
 - **Order:** filters registered on `init` after post types exist; menus removed late on `admin_menu`.
@@ -192,7 +192,7 @@ All free, v0.1:
 | Network scope and types left on | site option `perfdc_network` | not set (sites use their own) | yes |
 
 - **REST:** `GET/POST /settings`; `manage_options`, REST nonce. Network: `manage_network_options`.
-- **Hooks:** filter `perfdc_is_off( $off, $post_type, $post_id )` to decide per request; no other hooks.
+- **Hooks:** filter `perfdc_is_off( $off, $post_type, $post_id )` to decide per request; action `perfdc_loaded`, fired once the plugin has booted, for code that needs to run after it (we attach nothing to it). No other hooks of ours.
 - **v0.2 states:** *F11/F12:* constant unset = v0.1 behaviour (empty state); constant set to anything but `true` = ignored, named in Copy diagnostics (error state); constant `true` = a read-only line on the screen (it can't be changed there, and saving settings never writes it). Nothing is stored for either constant, so the stored-data table, uninstall and REST are unchanged. *F13:* no setting and no screen; if the translation plugin is missing there is nothing to show. Permissions for all three are the v0.1 ones.
 - **Admin:** Settings → Disable Comments (Network Admin → Settings on multisite). The scope first (all, or a list of post types with "Product reviews are left on" beside `product`), the kept-comments count, a short "what is removed" list. States: saved, save failed (nothing changed), "following the network setting".
 
@@ -228,7 +228,7 @@ All free, v0.1:
 | --- | --- | --- |
 | Flow 1, §6.3 | `tests/phpunit/NoWritesTest.php` | Comment tables and post `comment_status` have identical checksums before and after enabling, saving, and uninstalling |
 | Flow 3, §6.8 | `tests/phpunit/DeactivateTest.php` | Comments read as before |
-| P3, flow 4 | `tests/phpunit/SurfacesTest.php`, `tests/e2e/surfaces.spec.ts` | Each surface in flow 4 is closed |
+| P3, flow 4 | `tests/phpunit/Surfaces/*Test.php`, `tests/e2e/surfaces.spec.ts` | Each surface in flow 4 is closed |
 | Flow 2 | `tests/phpunit/ScopeTest.php` | Off for chosen types only |
 | P4, flow 5 | `tests/phpunit/ProductReviewsTest.php` | Reviews stay by default |
 | P1, P2, §6.1 and 6.2 | `tests/phpunit/NoNoticesTest.php` | No admin notice, no outside link beyond Learn more; one screen registered |
@@ -249,7 +249,7 @@ Edge cases: a post type added after saving "All"; a post type registered without
 - Settings are saved with `manage_options` and a nonce, validated against registered post type names (a list of known slugs, never free text).
 
 ## 14. Install, upgrade, deactivate, uninstall
-Activation applies the default (§8.1): comments off except `product`; no notice. Deactivation: everything is back; settings kept. Uninstall removes the two options only, unless "keep data" is ticked; **no comment is ever touched**. On a network, each site's "keep data" keeps that site's option, and the main site's also keeps `perfdc_network`.
+Activation applies the default (§8.1): comments off except `product`; no notice. Deactivation: everything is back; settings kept. Deactivation clears no page cache, so the site owner clears theirs (`docs/ROLLBACK.md`). Uninstall removes the two options only, unless "keep data" is ticked; **no comment is ever touched**. On a network, each site's "keep data" keeps that site's option, and the main site's also keeps `perfdc_network`.
 
 ## 15. Open questions
 1. **Resolved 2026-12-25.** The leader's WordPress.org page and readme were read (sources in §4); every free feature is a row in §4 parity, marked v0.1, later, not doing or decide. (The developer, first issue; the lead checks.)
