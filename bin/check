@@ -321,7 +321,7 @@ check_budget() {
 		net=""; [ "$(w eval "echo is_multisite() ? 1 : 0;")" = 1 ] && net=--network
 		url=""
 		queries() {
-			rows=$(w profile stage ${url:+--url="$url"} --exec='"'"'define( "DISABLE_WP_CRON", true );'"'"' --fields=stage,query_count --format=csv)
+			rows=$(w profile stage ${url:+"--url=$url"} --exec='"'"'define( "DISABLE_WP_CRON", true );'"'"' --fields=stage,query_count --format=csv)
 			echo "$rows" >&2
 			echo "$rows" | awk -F, "NR > 1 { s += \$2 } END { print s + 0 }"
 		}
@@ -368,6 +368,11 @@ check_budget() {
 			fi
 			cp tests/fixtures/$f $W/mu-plugins/ 2>/dev/null || { mkdir -p $W/mu-plugins; cp tests/fixtures/$f $W/mu-plugins/; }
 			chown www-data:www-data $W/mu-plugins/$f
+			if [ "$k" = COMMENTS_TEMPLATE ]; then
+				# Prove the run measures the post permalink with its comments template, not the home page.
+				page=$(U="$url" w eval "echo @file_get_contents( getenv( \"U\" ) );")
+				case "$page" in *"id=\"perfdc-theme-comments\""*) ;; *) echo "failed: $url has no id=\"perfdc-theme-comments\" marker, so the template budget would not measure the post"; exit 1;; esac
+			fi
 			compare " (PERFDC_KEEP_$k)"
 			rm -f $W/mu-plugins/$f
 		done
