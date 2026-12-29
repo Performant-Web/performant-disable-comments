@@ -41,7 +41,7 @@ Follow the factory's [`RISK.md`](https://github.com/Performant-Web/factory/blob/
 
 - Never add features beyond the job (SPEC §7).
 - Never show a notice, banner, upsell or admin-bar item of ours (SPEC §7).
-- Never delete or modify a stored comment (SPEC §7).
+- Never delete or modify a stored comment, except in the owner's confirmed F14 delete (SPEC §6.3).
 - Never send data anywhere (SPEC §7).
 - Never break product reviews by surprise (SPEC §7).
 - Never do anything on a front-end page load beyond reading one autoloaded option (SPEC §7).

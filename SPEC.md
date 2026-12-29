@@ -7,13 +7,13 @@
 | Slug | `performant-disable-comments` (free on WordPress.org: yes, checked 2026-12-25; the plugin URL redirected to search, which is not proof; recheck before the repo is created) |
 | Status | approved 2026-12-25 |
 | Category | site-health-performance |
-| Last updated | 2026-12-28 (release-gate review, #103: §9 bootstrap classes and `perfdc_loaded`, §8.6 count wording, §12 test path, §14 caches; `docs/ROLLBACK.md` added) |
+| Last updated | 2026-12-29 (#125: §1, §4, §6.1, §8 flow 12, §9 `Purge` and `/purge`, for F14 as decided by Mike on 2026-12-29; earlier, 2026-12-28, release-gate review #103: §9 bootstrap classes and `perfdc_loaded`, §8.6 count wording, §12 test path, §14 caches; `docs/ROLLBACK.md` added) |
 | Minimum versions | WordPress 6.8, PHP 8.0 (factory `research/PRODUCTION_PROFILE.md`) |
 | Research | factory `research/performant-disable-comments.md` |
 | Prefix | `perfdc_` (options, hooks); namespace `Performant\DisableComments`; REST `performant-disable-comments/v1`; CLI `wp performant-disable-comments` |
 
 ## 1. One-liner
-Turn comments and pingbacks off everywhere or by post type, and hide their screens. Never deletes a comment; turn the plugin off and they come back.
+Turn comments and pingbacks off everywhere or by post type, and hide their screens. Never deletes a comment unless you ask it to, and shows the count first; turn the plugin off and they come back.
 
 ## 2. The problem and who has it
 A site owner who doesn't want comments (a business site, a portfolio, a docs site) gets spam, a Comments menu that does nothing for them, a comment script on every page, and comment feeds and REST routes that anyone can read. They want one switch, done properly, that doesn't ever lose a comment.
@@ -50,7 +50,7 @@ Figures from WordPress.org, 2026-12-25 (research).
 | [Comments Plus](https://wordpress.org/plugins/comments-plus/) | 9,000+ | 2026-12-23 | 5.0 (41) | Not read | Not read |
 | [Simply Disable Comments](https://wordpress.org/plugins/simply-disable-comments/) | 8,000+ | 2026-11-29 | 5.0 (4) | Not read | Not read |
 
-**Our angle in one sentence:** the one-job version: it turns comments off in every place they show, never touches a stored comment, and says nothing else.
+**Our angle in one sentence:** the one-job version: it turns comments off in every place they show, never touches a stored comment on its own, and says nothing else.
 
 **Parity with the closest competitor's free version.** Read on 2026-12-25 from the WordPress.org page (https://wordpress.org/plugins/disable-comments/) and its readme (https://api.wordpress.org/plugins/info/1.2/?action=plugin_information&request[slug]=disable-comments). The page marks no feature as Pro or paid, so every feature it lists as part of the plugin is a row. Each row is one feature; where a feature is already a row, the existing row covers it. The settings screen's styling is not a feature and has no row (it is §9's `Admin\SettingsScreen`).
 
@@ -101,7 +101,7 @@ Figures from WordPress.org, 2026-12-25 (research).
 Chosen from the leader's name; volumes not measured.
 
 ## 6. Must never
-1. **Add features beyond the job.** One settings screen. No anti-spam, no comment tools.
+1. **Add features beyond the job.** One settings screen. No anti-spam, no comment tools, except the F14 delete (v0.3, §6.3).
 2. **Show a notice, banner, upsell or admin-bar item of ours**, on any screen, including after activation.
 3. **Delete or modify a stored comment** or any comment metadata, except by the owner's own confirmed delete action (v0.3, F14, which shows the count first). Never on activation, save, deactivation or uninstall. Closing happens when a page is read; nothing is written to `wp_comments`, `wp_commentmeta`, or `comment_status` and `ping_status` on posts.
 4. **Send data anywhere.** No outside request.
@@ -186,9 +186,14 @@ All free, v0.1:
    - [ ] Given a post and its translation of the same post type, when that type is off, then both read as closed on the front end, in REST and in XML-RPC, and neither shows a comments box in wp-admin.
    - [ ] Given the translation plugin is not active, then no code of F13 runs and no query is added.
    - [ ] Given a translated post of a type that is left on (`product`), then it stays open.
+12. **Delete existing comments, with a count first (v0.3, F14, §6.3)**
+   - [ ] Given comments of two types on two post types, when the owner picks one type and one post type, then the confirmation shows that count, and after confirming exactly those rows are gone and every other row is unchanged.
+   - [ ] Without the confirmed count, `manage_options` or the nonce, nothing is deleted.
+   - [ ] `note` is never counted or deleted unless chosen.
+   - [ ] Activation, save, deactivation and uninstall still write nothing (`NoWritesTest`).
 
 ## 9. Design
-- **Components** (CORE C2, C3, C4, C8, C12 and C13 excluded): `Scope` (which types are off, from settings and defaults), `Closer` (`comments_open`, `pings_open`, `comments_array`, `get_comments_number`, comments template and blocks), `PostTypes` (remove support, boxes and columns), `AdminScreens` (menus, widget, admin bar, direct-URL redirects), `Assets` (scripts and widget), `Feeds`, `RestRoutes`, `XmlRpc`, `Headers` (`X-Pingback`), `Network` (network setting and site override), `Settings` (also clears page caches after a changed save; `Network` clears each changed site's page caches after a changed network save, a cleared network setting, or a site returning to the network setting), `Admin\SettingsScreen`, `Diagnostics` (the F10 block and Site Health section), `Rest`, `Cli`. Bootstrap, not product components: `Plugin` (wires the components on `plugins_loaded`), `Lifecycle` (activation default, network activation, new sites; deactivation does nothing, §14), `Requirements` (PHP and WordPress version check), `Autoloader`. **v0.2 adds:** `Constants` (reads `PERFDC_KEEP_DISCUSSION_PAGE` and `PERFDC_KEEP_COMMENTS_TEMPLATE`; `AdminScreens` and `Closer` ask it).
+- **Components** (CORE C2, C3, C4, C8, C12 and C13 excluded): `Scope` (which types are off, from settings and defaults), `Closer` (`comments_open`, `pings_open`, `comments_array`, `get_comments_number`, comments template and blocks), `PostTypes` (remove support, boxes and columns), `AdminScreens` (menus, widget, admin bar, direct-URL redirects), `Assets` (scripts and widget), `Feeds`, `RestRoutes`, `XmlRpc`, `Headers` (`X-Pingback`), `Network` (network setting and site override), `Settings` (also clears page caches after a changed save; `Network` clears each changed site's page caches after a changed network save, a cleared network setting, or a site returning to the network setting), `Admin\SettingsScreen`, `Diagnostics` (the F10 block and Site Health section), `Rest`, `Cli`. Bootstrap, not product components: `Plugin` (wires the components on `plugins_loaded`), `Lifecycle` (activation default, network activation, new sites; deactivation does nothing, §14), `Requirements` (PHP and WordPress version check), `Autoloader`. **v0.2 adds:** `Constants` (reads `PERFDC_KEEP_DISCUSSION_PAGE` and `PERFDC_KEEP_COMMENTS_TEMPLATE`; `AdminScreens` and `Closer` ask it). **v0.3 adds:** `Purge` (F14, `src/Purge.php`: the count and the delete share one WHERE clause over comment types, post types and every comment status; the delete runs through `wp_delete_comment( $id, true )`, 100 rows per request).
 - **Direct addresses:** when the Comments menu is removed, `edit-comments.php`, `comment.php` and `options-discussion.php` redirect to the dashboard for everyone.
 - **XML-RPC methods removed** (checked against core's `wp_xmlrpc_server` list, §15.2): `wp.newComment`, `wp.getComments`, `wp.getComment`, `wp.editComment`, `wp.deleteComment`, `wp.getCommentStatusList`, `wp.getCommentCount`, `pingback.ping`, `pingback.extensions.getPingbacks`.
 - **Order:** filters registered on `init` after post types exist; menus removed late on `admin_menu`.
@@ -198,7 +203,7 @@ All free, v0.1:
 | Scope (`all` or a list of types), types left on, the override flag | one option `perfdc_settings`, autoloaded, under 1 KB | all, with `product` left on | yes |
 | Network scope and types left on | site option `perfdc_network` | not set (sites use their own) | yes |
 
-- **REST:** `GET/POST /settings`; `manage_options`, REST nonce. Network: `manage_network_options`.
+- **REST:** `GET/POST /settings`; `manage_options`, REST nonce. Network: `manage_network_options`. **v0.3 adds** `GET /purge` (the count) and `POST /purge` (one batch, only when the posted `confirmed` equals a fresh count, else 409); `manage_options`, REST nonce; per site only, the network screen gets no delete.
 - **Hooks:** filter `perfdc_is_off( $off, $post_type, $post_id )` to decide per request; action `perfdc_loaded`, fired once the plugin has booted, for code that needs to run after it (we attach nothing to it). No other hooks of ours.
 - **v0.2 states:** *F11/F12:* constant unset = v0.1 behaviour (empty state); constant set to anything but `true` = ignored, named in Copy diagnostics (error state); constant `true` = a read-only line on the screen (it can't be changed there, and saving settings never writes it). Nothing is stored for either constant, so the stored-data table, uninstall and REST are unchanged. *F13:* no setting and no screen; if the translation plugin is missing there is nothing to show. Permissions for all three are the v0.1 ones.
 - **Admin:** Settings → Disable Comments (Network Admin → Settings on multisite). The scope first (all, or a list of post types with "Product reviews are left on" beside `product`), the kept-comments count, a short "what is removed" list. States: saved, save failed (nothing changed), "following the network setting".
@@ -211,6 +216,7 @@ All free, v0.1:
 | `Network` | 7 | super admin, site administrator |
 | `Settings`, `SettingsScreen`, `Rest`, `Cli` | 1, 2, 6, 7, 8 | administrator, super admin, shell |
 | `Constants` (v0.2) | 9, 10 | administrator, signed out |
+| `Purge` (v0.3) | 12 | administrator |
 
 ## 10. Performance budget
 
