@@ -41,9 +41,13 @@ class FrontRequest {
 
 		ob_start();
 		do_action( 'template_redirect' );
-		do_action( 'wp_enqueue_scripts' );
-		do_action( 'wp_head' );
-		do_action( 'wp_footer' );
+		// A feed is answered by do_feed(), which never prints a theme's head or footer. Running them on a feed that
+		// matched no post trips core 6.8's feed_links_extra(), which reads $post->comment_count on null.
+		if ( ! is_feed() ) {
+			do_action( 'wp_enqueue_scripts' );
+			do_action( 'wp_head' );
+			do_action( 'wp_footer' );
+		}
 		$html = (string) ob_get_clean();
 
 		return array(
